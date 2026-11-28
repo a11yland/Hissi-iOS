@@ -4,7 +4,7 @@ Hissi tells people whether the elevators at Berlin and Brandenburg stations and 
 
 ## Accessibility priorities
 
-**Target state:** WCAG 2.2 Level AA is the required minimum for every change. Level AAA is a bonus goal: meet AAA success criteria wherever feasible (for example enhanced contrast of 7:1 for text, 1.4.6; target size of at least 44 by 44 points, 2.5.5; no timing, 2.2.3; visible focus not obscured at all, 2.4.12), but missing AAA alone does not block a release. Conformance has not been formally audited yet; the Known barriers section lists where the project falls short of this target.
+**Target state** (shared by all Hissi products, see the [central accessibility policy](https://github.com/a11yland/Hissi/blob/main/policies/accessibility.md)): WCAG 2.2 Level AA is the required minimum for every change. Level AAA is a bonus goal: meet AAA success criteria wherever feasible (for example enhanced contrast of 7:1 for text, 1.4.6; target size of at least 44 by 44 points, 2.5.5; no timing, 2.2.3; visible focus not obscured at all, 2.4.12), but missing AAA alone does not block a release. Conformance has not been formally audited yet; the Known barriers section lists where the project falls short of this target.
 
 What the code does today:
 
@@ -70,7 +70,7 @@ Report accessibility problems as an issue on [github.com/a11yland/Hissi-Web/issu
 - the assistive technology or setting in use (for example VoiceOver, Voice Control, text size)
 - the screen or widget and what you expected to happen
 
-If you do not use GitHub, write to the contact address in [PRIVACY.md](PRIVACY.md); the report will be filed as an issue for you.
+If you do not use GitHub, write to the e-mail address on [hissi.app/support](https://hissi.app/support/); the report will be filed as an issue for you.
 
 ## Ownership
 
