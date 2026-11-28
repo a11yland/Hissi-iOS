@@ -386,6 +386,7 @@ nonisolated enum AccessibilityCloudClient {
         guard let url = components.url else { return nil }
         var request = URLRequest(url: url)
         request.setValue("Bearer \(appToken)", forHTTPHeaderField: "Authorization")
+        request.setValue(AppUserAgent.current, forHTTPHeaderField: "User-Agent")
         guard let (data, response) = try? await session.data(for: request),
               (response as? HTTPURLResponse)?.statusCode == 200
         else { return nil }
