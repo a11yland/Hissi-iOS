@@ -459,9 +459,12 @@ nonisolated enum AccessibilityCloudClient {
                 stationNetworks: Set((stop?.modeIds ?? []).compactMap(TransitNetwork.init(transportModeId:))),
                 description: elevator.description,
                 isWorking: isWorking,
-                // "Stand": when the status last changed (span start), not
-                // when the record was last touched.
-                lastUpdate: span?.start ?? span?.lastUpdate ?? elevator.lastUpdate,
+                // "Datenstand": the newest time the source wrote anything
+                // about this elevator — the record's or its span's
+                // updatedAt, or the span's start. Not the span's start
+                // alone: that is "seit", and a long disruption would then
+                // read as stale data (and a stale span as fresh).
+                lastUpdate: latest(elevator.lastUpdate, span?.lastUpdate, span?.start),
                 statusSince: statusSince(isWorking: isWorking, span: span, now: now),
                 stateExplanation: isWorking == false ? span?.reason : nil,
                 latitude: elevator.latitude ?? stop?.latitude,
@@ -483,12 +486,29 @@ nonisolated enum AccessibilityCloudClient {
 
     // The span that covers `now`: already started (or no start) and not yet
     // ended (or no end). Several matches ⇒ the latest start wins.
+    // A covering span that a later span has superseded — one that started
+    // after it and already lies in the past — is a span upstream never
+    // closed, not the status running now: the lift was repaired and broke
+    // again in between (seen 2026-11-29 at Pankow-Heinersdorf, "seit 4
+    // Monaten" for an outage that began that day). Then nothing covers now.
     static func currentSpan(in spans: [StatusSpan], now: Date = Date()) -> StatusSpan? {
-        spans
+        let running = spans
             .filter { span in
                 (span.start.map { $0 <= now } ?? true) && (span.end.map { $0 > now } ?? true)
             }
             .max { ($0.start ?? .distantPast) < ($1.start ?? .distantPast) }
+        guard let running else { return nil }
+        let runningStart = running.start ?? .distantPast
+        let superseded = spans.contains { span in
+            guard let start = span.start else { return false }
+            return start > runningStart && start <= now
+        }
+        return superseded ? nil : running
+    }
+
+    // The newest of the given dates; nil when none is known.
+    static func latest(_ dates: Date?...) -> Date? {
+        dates.compactMap { $0 }.max()
     }
 
     // "de:11000:900193002" → "900193002"; falls back to the raw id.
