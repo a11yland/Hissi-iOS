@@ -186,6 +186,32 @@ private func joinedFixtures() throws -> [AccessibilityCloudClient.Equipment] {
         #expect(current == nil)
     }
 
+    // An outage span upstream never closed, with a later outage that has
+    // already ended in between: it is not the status running now — no
+    // "seit 4 Monaten" for a lift that broke again today.
+    @Test func spanSupersededByALaterEndedSpanIsNotCurrent() {
+        let current = AccessibilityCloudClient.currentSpan(
+            in: [
+                span(start: "2026-03-01T00:00:00Z", end: nil, isWorking: false),
+                span(start: "2026-06-14T00:00:00Z", end: "2026-06-15T00:00:00Z", isWorking: false),
+            ],
+            now: fixtureNow
+        )
+        #expect(current == nil)
+    }
+
+    // A planned span in the future supersedes nothing yet.
+    @Test func futureSpanDoesNotSupersedeTheRunningOne() {
+        let current = AccessibilityCloudClient.currentSpan(
+            in: [
+                span(start: "2026-06-15T00:00:00Z", end: nil, isWorking: false),
+                span(start: "2026-12-01T00:00:00Z", end: "2026-12-02T00:00:00Z", isWorking: false),
+            ],
+            now: fixtureNow
+        )
+        #expect(current?.isWorking == false)
+    }
+
     @Test func latestStartWinsAmongOverlappingSpans() {
         let current = AccessibilityCloudClient.currentSpan(
             in: [
@@ -226,11 +252,28 @@ private func joinedFixtures() throws -> [AccessibilityCloudClient.Equipment] {
         #expect(working.stateExplanation == nil)
     }
 
-    // "Stand": when the status last changed — the span's start_date, not the
-    // record's updatedAt.
-    @Test func spanStartBecomesLastUpdate() throws {
+    // "Datenstand": the newest write the source made about the elevator —
+    // here the span's updatedAt, a day after its start. The start is "seit".
+    @Test func newestSourceWriteBecomesLastUpdate() throws {
         let broken = try #require(try joinedFixtures().first { $0.id == "101" })
-        #expect(broken.lastUpdate == ISO8601DateFormatter().date(from: "2026-06-01T06:00:00Z"))
+        #expect(broken.lastUpdate == AccessibilityCloudClient.date(from: "2026-06-02T08:40:01.962Z"))
+        #expect(broken.statusSince == ISO8601DateFormatter().date(from: "2026-06-01T06:00:00Z"))
+    }
+
+    // A record written after its span (the status flipped today, the span
+    // is months old) is fresh data, not "vor 4 Monaten".
+    @Test func recordUpdateNewerThanSpanWins() {
+        let recordWrite = ISO8601DateFormatter().date(from: "2026-06-30T10:00:00Z")!
+        let equipment = AccessibilityCloudClient.join(
+            elevators: [.init(id: "1", isWorking: false, lastUpdate: recordWrite)],
+            statusSpans: [.init(
+                id: "9", elevatorIds: ["1"], isWorking: false,
+                start: ISO8601DateFormatter().date(from: "2026-03-01T00:00:00Z")
+            )],
+            stopPlaces: [],
+            now: fixtureNow
+        )
+        #expect(equipment.first?.lastUpdate == recordWrite)
     }
 
     // An elevator whose own status is "unknown" may still be settled by a
@@ -289,8 +332,10 @@ private func joinedFixtures() throws -> [AccessibilityCloudClient.Equipment] {
         let broken = try #require(equipment.first { $0.id == "7187" })
         #expect(broken.isWorking == false)
         #expect(broken.stateExplanation == "Achtung! Aufzug außer Betrieb – Technik ist informiert.")
-        // "Stand" = when the status changed (span start), as in the list join.
-        #expect(broken.lastUpdate == AccessibilityCloudClient.date(from: "2026-06-06T22:03:29.874Z"))
+        // "Datenstand" = the newest source write (the span's updatedAt here),
+        // as in the list join; the span's start is "seit".
+        #expect(broken.lastUpdate == AccessibilityCloudClient.date(from: "2026-06-07T18:10:36.602Z"))
+        #expect(broken.statusSince == AccessibilityCloudClient.date(from: "2026-06-06T22:03:29.874Z"))
         #expect(broken.description == "Gleis 2/3")
         let working = try #require(equipment.first { $0.id == "5373" })
         #expect(working.isWorking == true)
