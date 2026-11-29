@@ -26,7 +26,7 @@ struct NearbyComplicationView: View {
     @Environment(\.widgetFamily) private var family
     let entry: NearbyEntry
 
-    // Every family carries the app's identity somewhere (FR14): the face
+    // Every family carries the app's identity somewhere (FR16): the face
     // gives a launcher no context. The wide families spell the name out, the
     // small ones show the icon's mark — a bare location glyph could be any
     // app's. VoiceOver names the subject instead of the brand.
@@ -36,7 +36,7 @@ struct NearbyComplicationView: View {
         Group {
             switch family {
             case .accessoryCorner:
-                // The mark alone: it is the app's identity (FR14), and a
+                // The mark alone: it is the app's identity (FR16), and a
                 // curved label would only crowd the corner.
                 LogoMark()
                     .frame(width: 26, height: 26)
