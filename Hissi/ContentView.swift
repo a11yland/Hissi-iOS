@@ -107,8 +107,8 @@ struct ContentView: View {
         // Starting and stopping the live status is a deliberate act — confirm
         // it like a favorite toggle.
         .sensoryFeedback(.selection, trigger: liveStatus.isRunning)
-        .sensoryFeedback(trigger: service.errorMessage) { _, message in
-            message == nil ? nil : .error
+        .sensoryFeedback(trigger: service.announcement) { _, announcement in
+            announcement?.isError == true ? .error : nil
         }
         // Initial load + periodic refresh. Keyed on the live status so a mode
         // change restarts the loop: an in-flight 30-minute sleep would
@@ -147,13 +147,10 @@ struct ContentView: View {
             guard !Task.isCancelled else { return }
             await search.search(query)
         }
-        // The error banner is a silent overlay; announce it so VoiceOver users
-        // learn a refresh failed.
-        .onChange(of: service.errorMessage) { _, message in
-            if let message { AccessibilityNotification.Announcement(message).post() }
-        }
         // A refresh's outcome: the status change in the live status alert's
-        // words, or "no change" after a refresh the user asked for.
+        // words, "no change" after a refresh the user asked for, and a
+        // failure when its notice appears or the user asked (never on every
+        // routine poll — RefreshFailureNotice.shouldAnnounce).
         .onChange(of: service.announcement) { _, announcement in
             if let announcement {
                 AccessibilityNotification.Announcement(announcement.message).post()
@@ -256,6 +253,11 @@ private struct SearchableContent: View {
                 .padding(.horizontal, 16)
                 .padding(.top, 4)
                 .padding(.bottom, 8)
+            if mode == .favorites, let notice = service.failureNotice {
+                failureNoticeView(notice)
+                    .padding(.horizontal, 16)
+                    .padding(.bottom, 8)
+            }
             content
         }
             // The recents' bulk delete, pinned right above the search field
@@ -313,6 +315,32 @@ private struct SearchableContent: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    // A refresh couldn't reach some favorites: a fixed line under the
+    // headline — outside the list, so it never covers a row and stays put
+    // while the list scrolls — saying how many and how old their status is.
+    // One VoiceOver element; the appearance is announced by the service.
+    private func failureNoticeView(_ notice: RefreshFailureNotice) -> some View {
+        TimelineView(.everyMinute) { context in
+            HStack(alignment: .firstTextBaseline, spacing: 10) {
+                Image(systemName: "exclamationmark.triangle.fill")
+                    .foregroundStyle(Color.hissiStatusUnknown)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(notice.title)
+                        .font(.subheadline.weight(.semibold))
+                    Text(notice.detail(now: context.date))
+                        .font(.footnote)
+                        .foregroundStyle(Color.hissiTextSecondary)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(12)
+            .background(Color.hissiSurface, in: RoundedRectangle(cornerRadius: 12))
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(notice.spokenMessage(now: context.date))
+        }
+        .accessibilityIdentifier("refreshFailureNotice")
     }
 
     private var headlineTitle: some View {
@@ -469,17 +497,6 @@ private struct SearchableContent: View {
             }
             .hissiList()
             .refreshable { await service.refreshRequestedByUser() }
-            .overlay {
-                if let error = service.errorMessage {
-                    VStack {
-                        Spacer()
-                        Text(error)
-                            .font(.caption)
-                            .foregroundStyle(Color.hissiTextSecondary)
-                            .padding(.bottom, 8)
-                    }
-                }
-            }
         }
     }
 
