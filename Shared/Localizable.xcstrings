@@ -43,6 +43,16 @@
     "%lld" : {
       "shouldTranslate" : false
     },
+    "%lld Aufzüge nicht aktualisiert" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld elevators not refreshed"
+          }
+        }
+      }
+    },
     "%lld außer Betrieb" : {
       "localizations" : {
         "en" : {
@@ -123,6 +133,16 @@
         }
       }
     },
+    "1 Aufzug nicht aktualisiert" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 elevator not refreshed"
+          }
+        }
+      }
+    },
     "1 Lift außer Betrieb" : {
       "localizations" : {
         "en" : {
@@ -172,6 +192,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Updated elevator data"
+          }
+        }
+      }
+    },
+    "Aktualisierung fehlgeschlagen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Refresh failed"
           }
         }
       }
@@ -586,16 +616,6 @@
         }
       }
     },
-    "Ein oder mehrere Aufzüge konnten nicht abgerufen werden." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "One or more elevators could not be refreshed."
-          }
-        }
-      }
-    },
     "Einige Aufzüge haben genauere Beschreibungen, zum Beispiel mit Straßenname und Fahrtrichtung." : {
       "localizations" : {
         "en" : {
@@ -970,6 +990,16 @@
         }
       }
     },
+    "Letzter Stand: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last known status: %@"
+          }
+        }
+      }
+    },
     "Lift-Status unbekannt" : {
       "localizations" : {
         "en" : {
@@ -1176,6 +1206,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lower Saxony"
+          }
+        }
+      }
+    },
+    "Noch kein Status bekannt." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No status known yet."
           }
         }
       }
