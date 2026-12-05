@@ -15,6 +15,14 @@ enum RefreshInterval {
         liveStatusRunning ? liveStatusSeconds : seconds
     }
 
+    // How long a status stays presentable without a successful check before
+    // the glanceable surfaces show it as unknown (FR14a, StatusExpiry). Four
+    // cycles, not two like the live status: the system throttles widget and
+    // complication reloads well beyond the cadence, and a tighter limit
+    // would read "unknown" in normal operation.
+    static let statusExpiryIntervals: Int = 4
+    static let statusExpirySeconds: TimeInterval = seconds * TimeInterval(statusExpiryIntervals)
+
     // A timeline reload that lands right after something else wrote the cache
     // (the app's refresh, the watch sync) answers from it instead of fetching
     // again — several widget kinds reload at once, and each would otherwise
