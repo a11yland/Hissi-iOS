@@ -388,3 +388,12 @@ struct NearbyWidget: Widget {
 } timeline: {
     NearbyWidgetEntry(date: .now, state: .preview)
 }
+
+// Without the container background (StandBy, HomeView, CarPlay), see
+// HissiWidgetGround — the widget preview canvas can't remove it itself.
+#Preview("Nearby small ohne Hintergrund") {
+    NearbyWidgetEntryView(entry: NearbyWidgetEntry(date: .now, state: .preview))
+        .frame(width: 170, height: 170)
+        .environment(\.colorScheme, .dark)
+        .background(.black)
+}
