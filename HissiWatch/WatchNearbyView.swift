@@ -114,8 +114,10 @@ struct WatchNearbyView: View {
             let fresh = await EquipmentCatalog.shared.equipment(
                 for: NearbyStations.elevatorIds(of: nearby)
             )
-            guard !Task.isCancelled, !fresh.isEmpty else { return }
-            stations = NearbyStations.restated(nearby, with: fresh)
+            guard !Task.isCancelled else { return }
+            // A failed request leaves the rows unknown rather than at the
+            // snapshot's possibly old status.
+            stations = NearbyStations.afterRefresh(nearby, with: fresh)
             records.merge(fresh) { _, live in live }
         } else if let built = await EquipmentCatalog.shared.all() {
             // First use: the seed can't be re-stated (its ids have no live
@@ -175,20 +177,26 @@ struct WatchNearbyStationView: View {
     let records: [String: AccessibilityCloudClient.Equipment]
 
     private var elevators: [MonitoredElevator] {
-        station.elevators.compactMap { records[$0.id] }.map { record in
-            MonitoredElevator(
+        station.elevators.compactMap { elevator in
+            records[elevator.id].map { (elevator, $0) }
+        }.map { elevator, record in
+            // The row's status leads. After a failed refresh it is unknown
+            // (NearbyStations.afterRefresh), and the record's snapshot
+            // status, reason and dates must not contradict it.
+            let confirmed = elevator.isWorking != nil
+            return MonitoredElevator(
                 id: record.id,
                 stationId: record.stationId,
                 elevatorId: record.id,
                 stationName: record.stationName,
                 elevatorDescription: record.description,
-                isWorking: record.isWorking,
+                isWorking: elevator.isWorking,
                 lastChecked: nil,
-                lastUpdated: record.lastUpdate,
-                statusSince: record.statusSince,
+                lastUpdated: confirmed ? record.lastUpdate : nil,
+                statusSince: confirmed ? record.statusSince : nil,
                 sourceName: record.sourceName,
                 organizationName: record.organizationName,
-                stateExplanation: record.stateExplanation,
+                stateExplanation: confirmed ? record.stateExplanation : nil,
                 latitude: record.latitude,
                 longitude: record.longitude,
                 fastaEquipmentNumber: record.fastaEquipmentNumber
