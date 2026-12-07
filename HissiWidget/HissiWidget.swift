@@ -20,9 +20,37 @@ extension ElevatorSummary.Verdict {
 }
 
 extension View {
-    // The palette's ground behind a Home Screen family.
+    // The palette's ground behind a Home Screen family — and the palette's
+    // dark half wherever that ground is not drawn (HissiWidgetGround).
     func hissiWidgetBackground() -> some View {
-        containerBackground(Color.hissiBackground, for: .widget)
+        modifier(HissiWidgetGround())
+    }
+}
+
+// StandBy (also iPhone Duo's night-stand view), HomeView and CarPlay remove
+// the container background and draw the tile on black; StandBy's night mode
+// then renders it vibrant, flattened to a red tint by luminance. The palette's
+// light half is made for the cream ground — dark status text and lilac on
+// black would be unreadable — so without the ground, or outside full colour,
+// the content resolves the palette's dark half instead: the same pairs the app
+// draws on its deep purple ground (PaletteTests), light enough to keep their
+// brightness under the tint. Shape and word carry the status either way.
+struct HissiWidgetGround: ViewModifier {
+    @Environment(\.showsWidgetContainerBackground) private var showsBackground
+    @Environment(\.widgetRenderingMode) private var renderingMode
+    @Environment(\.colorScheme) private var colorScheme
+
+    func body(content: Content) -> some View {
+        content
+            .environment(\.colorScheme, Self.scheme(
+                showsBackground: showsBackground,
+                fullColor: renderingMode == .fullColor,
+                system: colorScheme))
+            .containerBackground(Color.hissiBackground, for: .widget)
+    }
+
+    static func scheme(showsBackground: Bool, fullColor: Bool, system: ColorScheme) -> ColorScheme {
+        showsBackground && fullColor ? system : .dark
     }
 }
 
@@ -510,6 +538,23 @@ struct HissiFavoritesWidget: Widget {
     LiftEntry(date: .now, elevators: previewElevators(showBroken: true))
     LiftEntry(date: .now, elevators: previewElevators(showBroken: false))
     LiftEntry(date: .now, elevators: [])
+}
+
+// Without the container background (StandBy, HomeView, CarPlay): the views on
+// black in the palette's dark half, as HissiWidgetGround resolves them there.
+// The widget preview canvas can't remove the background itself.
+#Preview("Small ohne Hintergrund") {
+    HissiWidgetSmallView(entry: LiftEntry(date: .now, elevators: previewElevators(showBroken: true)))
+        .frame(width: 170, height: 170)
+        .environment(\.colorScheme, .dark)
+        .background(.black)
+}
+
+#Preview("Medium ohne Hintergrund") {
+    HissiWidgetListView(entry: LiftEntry(date: .now, elevators: previewElevators(showBroken: true)), maxRows: 3)
+        .frame(width: 364, height: 170)
+        .environment(\.colorScheme, .dark)
+        .background(.black)
 }
 
 #Preview("Lock Screen circular", as: .accessoryCircular) {
