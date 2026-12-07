@@ -300,9 +300,11 @@ private func tempCacheURL() -> URL {
         #expect(resolved["fasta-42"]?.isWorking == true)
     }
 
-    // Created from a seed preview on first launch, before any catalog: the
-    // id is live already; the seed answers until the targeted fetch does.
-    @Test func seedFavoriteWithoutAnyNetworkResolvesFromTheSeedUnknown() async {
+    // A failed targeted fetch answers for no one — not even from the seed,
+    // whose records share the live ids but carry no status. Otherwise every
+    // favorite would drop to "unbekannt" after a failed poll (reopening the
+    // app after a while) instead of keeping its last known status.
+    @Test func failedFetchAnswersForNoOneInsteadOfTheSeed() async {
         let catalog = EquipmentCatalog(
             cacheFileURL: tempCacheURL(),
             seed: [seedRecord(id: "456")],
@@ -310,8 +312,27 @@ private func tempCacheURL() -> URL {
         ) { nil }
 
         let resolved = await catalog.equipment(for: ["fasta-42", "456"])
-        #expect(resolved["456"]?.isWorking == nil)
-        #expect(resolved["456"]?.stationName == "Teststadt")
-        #expect(resolved["fasta-42"]?.id == "456")
+        #expect(resolved.isEmpty)
+    }
+
+    // End to end: the refresher keeps the previous status of a favorite the
+    // failed fetch didn't answer and reports it as failed.
+    @Test func failedFetchKeepsTheLastKnownStatus() async {
+        let catalog = EquipmentCatalog(
+            cacheFileURL: tempCacheURL(),
+            seed: [seedRecord(id: "456")]
+        ) { nil }
+        let since = Date(timeIntervalSinceNow: -3600)
+        let favorite = MonitoredElevator(
+            id: "456", stationId: "900000001", elevatorId: "456",
+            stationName: "Teststadt", elevatorDescription: "Straße ↔ Bahnsteig",
+            isWorking: false, lastChecked: since, statusSince: since,
+            stateExplanation: "Außer Betrieb"
+        )
+        let sources = StatusSources(equipment: { await catalog.equipment(for: $0) })
+
+        let (updated, failed) = await ElevatorRefresher.refreshAll([favorite], sources: sources)
+        #expect(updated == [favorite])
+        #expect(failed == ["456"])
     }
 }

@@ -121,7 +121,9 @@ struct NearbyWidgetProvider: TimelineProvider {
         )
         if refreshStatus, !stations.isEmpty {
             let fresh = await EquipmentCatalog.shared.equipment(for: NearbyStations.elevatorIds(of: stations))
-            stations = NearbyStations.restated(stations, with: fresh)
+            // A failed request leaves the rows unknown rather than at the
+            // snapshot's possibly old status.
+            stations = NearbyStations.afterRefresh(stations, with: fresh)
         }
         return .stations(stations)
     }
