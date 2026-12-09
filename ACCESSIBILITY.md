@@ -33,21 +33,20 @@ The **Accessibility Nutrition Labels** declared in App Store Connect claim Voice
 
 ## Known barriers
 
-All open items are tracked as [issues with the `a11y` and `iOS` labels in a11yland/Hissi](https://github.com/a11yland/Hissi/issues?q=is%3Aissue+is%3Aopen+label%3Aa11y+label%3AiOS), the tracker of both apps.
+All open items are tracked as [issues with the `a11y` and `iOS` labels in Hissi-Web](https://github.com/a11yland/Hissi-Web/issues?q=is%3Aissue+is%3Aopen+label%3Aa11y+label%3AiOS), where the issues of both apps and the website are tracked.
 
-Tracked in [#5 Close the gaps behind the Accessibility Nutrition Labels](https://github.com/a11yland/Hissi/issues/5). The code fixes for contrast, the map input label, Reduce Motion, the four Larger Text spots and the banner announcement have landed; still open there:
+Tracked in [#15 Close the gaps behind the Accessibility Nutrition Labels](https://github.com/a11yland/Hissi-Web/issues/15). The code fixes for contrast, the map input label, Reduce Motion, the four Larger Text spots and the banner announcement have landed; still open there:
 
 - Voice Control on a device: swipe "Entfernen", the reorder actions, the recent-search chip context menu via "Show actions", search and the favorite star have not been verified.
 
-Found in a code review and not yet covered by #5:
+Found in a code review and not yet covered by #15:
 
-- **Larger Text** ([#6](https://github.com/a11yland/Hissi/issues/6)). The "In der Nähe" header row puts up to four items side by side; the map snippet has a fixed height of 160 points with two text pills that can collide at large sizes; the live status sheet sizes itself to its content without a scroll view; the watch elevator page has no scroll view and cuts the disruption reason at three lines.
-- **Target size (AAA)** ([#7](https://github.com/a11yland/Hissi/issues/7)). A few controls stay below 44 points: the "Meinen Standort anzeigen" pill on the map, the "Einstellungen öffnen" link when location access is denied, and the "Fertig" button in the live status sheet.
-- **Headings** ([#8](https://github.com/a11yland/Hissi/issues/8)). The "In der Nähe" and "Letzte Suchen" section titles on the search screen are not marked as headers, so the VoiceOver rotor skips them.
-- **Contrast** ([#9](https://github.com/a11yland/Hissi/issues/9)). The refresh error on the favorites list is drawn over the rows without a background, so its contrast depends on what is underneath. The watch colour constants are not covered by `PaletteTests`.
+- **Larger Text** ([#16](https://github.com/a11yland/Hissi-Web/issues/16)). The "In der Nähe" header row puts up to four items side by side; the map snippet has a fixed height of 160 points with two text pills that can collide at large sizes; the live status sheet sizes itself to its content without a scroll view; the watch elevator page has no scroll view and cuts the disruption reason at three lines.
+- **Target size (AAA)** ([#17](https://github.com/a11yland/Hissi-Web/issues/17)). A few controls stay below 44 points: the "Meinen Standort anzeigen" pill on the map, the "Einstellungen öffnen" link when location access is denied, and the "Fertig" button in the live status sheet.
+- **Headings** ([#18](https://github.com/a11yland/Hissi-Web/issues/18)). The "In der Nähe" and "Letzte Suchen" section titles on the search screen are not marked as headers, so the VoiceOver rotor skips them.
+- **Contrast** ([#19](https://github.com/a11yland/Hissi-Web/issues/19)). The refresh error on the favorites list is drawn over the rows without a background, so its contrast depends on what is underneath. The watch colour constants are not covered by `PaletteTests`.
 - **iPhone Duo, unverified**. Pose changes can't be scripted in the simulator, so the inner display (portrait and landscape) and the partially folded poses have only been checked by hand in Device Hub, never with VoiceOver; the outer display runs through the screenshot test. Not yet tracked as an issue.
-- **Contrast (AAA)** ([#11](https://github.com/a11yland/Hissi/issues/11)). Status words and secondary text meet AA (4.5:1) but not AAA (7:1); the Android app already does.
-- **Feedback** ([#10](https://github.com/a11yland/Hissi/issues/10)). The app itself offers no way to report an accessibility problem.
+- **Feedback** ([#20](https://github.com/a11yland/Hissi-Web/issues/20)). The app itself offers no way to report an accessibility problem.
 
 ## Contributor expectations
 
@@ -57,7 +56,7 @@ Found in a code review and not yet covered by #5:
 - Never convey status by colour alone. Use the status shape and word from `ElevatorStatus`.
 - Use colours from `Shared/Colors.xcassets` / `Color.hissi…`, not `.secondary` or `.tertiary`. Add new text or symbol colours to `PaletteTests`.
 - Use system text styles, no fixed font sizes in the app. Check the largest accessibility text size and offer a stacked layout where a row no longer fits.
-- Touch targets are at least 24 by 24 points (AA floor); the goal is 44 by 44 (2.5.5, AAA). Track anything below 44 as a known barrier.
+- Make touch targets at least 44 by 44 points.
 - Offer every gesture-only action (drag, swipe, long press) as an accessibility action too.
 - Guard non-essential animation with `accessibilityReduceMotion`.
 - Add `accessibilityInputLabels` when the spoken name of a control differs from its visible text.
@@ -65,7 +64,7 @@ Found in a code review and not yet covered by #5:
 
 ## Reporting process
 
-Report accessibility problems as an issue on [github.com/a11yland/Hissi/issues](https://github.com/a11yland/Hissi/issues) — the tracker for both apps (website problems go to [Hissi-Web](https://github.com/a11yland/Hissi-Web/issues)). **Every accessibility issue must have the `a11y` label, plus `iOS` when only this app is affected,** so it can be found and triaged. If you cannot set labels, start the title with "a11y:" and a maintainer adds them. Please include:
+Report accessibility problems as an issue on [github.com/a11yland/Hissi-Web/issues](https://github.com/a11yland/Hissi-Web/issues) — the central tracker for both apps and the website. **Every accessibility issue must have the `a11y` label, plus `iOS` for this app,** so it can be found and triaged. Please include:
 
 - device and system version (iPhone, iPad, Mac or Apple Watch)
 - the assistive technology or setting in use (for example VoiceOver, Voice Control, text size)
@@ -75,12 +74,10 @@ If you do not use GitHub, write to the e-mail address on [hissi.app/support](htt
 
 ## Ownership
 
-The a11yland maintainers (Kobe) own the accessibility of Hissi. They triage `a11y` issues and decide on fixes and releases. An AA barrier in a core flow (favorites, search, status, detail, widgets, live status) is treated as a bug with priority over new features.
+The a11yland maintainers (Kobe) own the accessibility of Hissi. They triage `a11y` issues and decide on fixes and releases.
 
 ## Maintenance
 
 - Review this file with every release and whenever an `a11y` issue is opened or closed.
 - Keep **Known barriers** in step with the open `a11y` issues.
 - Re-check the Accessibility Nutrition Labels in App Store Connect after a release that touches UI, and remove a claim if it no longer holds.
-
-Last reviewed: 2026-11-29.
