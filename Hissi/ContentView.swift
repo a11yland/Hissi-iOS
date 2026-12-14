@@ -335,6 +335,10 @@ private struct SearchableContent: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+            // Outside the list, the notice competes with it for height; at
+            // the accessibility text sizes it would be truncated. It always
+            // takes the height its text needs, the list gets the rest.
+            .fixedSize(horizontal: false, vertical: true)
             .padding(12)
             .background(Color.hissiSurface, in: RoundedRectangle(cornerRadius: 12))
             .accessibilityElement(children: .ignore)
