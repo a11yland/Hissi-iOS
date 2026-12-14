@@ -141,8 +141,10 @@ struct NearbyStationsSection: View {
         let fresh = await EquipmentCatalog.shared.equipment(
             for: NearbyStations.elevatorIds(of: nearby)
         )
-        guard !Task.isCancelled, !fresh.isEmpty else { return }
-        withAnimation { stations = NearbyStations.restated(nearby, with: fresh) }
+        guard !Task.isCancelled else { return }
+        // A failed request leaves the rows unknown rather than at the
+        // snapshot's possibly old status.
+        withAnimation { stations = NearbyStations.afterRefresh(nearby, with: fresh) }
     }
 }
 

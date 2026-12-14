@@ -272,4 +272,37 @@ import Testing
         let before = NearbyStations.nearest(toLatitude: 52.52, longitude: 13.41, in: catalog)
         #expect(NearbyStations.restated(before, with: [:]) == before)
     }
+
+    // A failed status request answers for no one. The rows then only have the
+    // snapshot's statuses, of any age — unknown, never an old "in Betrieb".
+    @Test func afterAFailedRefreshEveryStatusIsUnknown() {
+        let catalog = [
+            equipment(station: "A", latitude: 52.52, longitude: 13.41, id: "1", isWorking: true),
+            equipment(station: "A", latitude: 52.52, longitude: 13.41, id: "2", isWorking: false),
+            equipment(station: "B", latitude: 52.523, longitude: 13.41, id: "3", isWorking: true),
+        ]
+        let before = NearbyStations.nearest(toLatitude: 52.52, longitude: 13.41, in: catalog)
+
+        let after = NearbyStations.afterRefresh(before, with: [:])
+
+        #expect(after.map(\.name) == before.map(\.name))
+        #expect(after.map(\.distanceMeters) == before.map(\.distanceMeters))
+        #expect(after.map { $0.elevators.map(\.id) } == before.map { $0.elevators.map(\.id) })
+        #expect(after.allSatisfy { $0.status == .unknown })
+        #expect(after.allSatisfy { station in station.elevators.allSatisfy { $0.isWorking == nil } })
+    }
+
+    // An answer is folded in as before: what it doesn't resolve keeps its status.
+    @Test func afterAnAnsweredRefreshTheStatusesAreRestated() {
+        let catalog = [
+            equipment(station: "A", latitude: 52.52, longitude: 13.41, id: "1", isWorking: true),
+            equipment(station: "A", latitude: 52.52, longitude: 13.41, id: "2", isWorking: true),
+        ]
+        let before = NearbyStations.nearest(toLatitude: 52.52, longitude: 13.41, in: catalog)
+        let fresh = ["1": equipment(station: "A", latitude: 52.52, longitude: 13.41, id: "1", isWorking: false)]
+
+        let after = NearbyStations.afterRefresh(before, with: fresh)
+        #expect(after == NearbyStations.restated(before, with: fresh))
+        #expect(after[0].elevators.map(\.isWorking) == [false, true])
+    }
 }

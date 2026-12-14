@@ -6,7 +6,11 @@ import Combine
 class ElevatorMonitorService: ObservableObject {
     @Published var elevators: [MonitoredElevator]
     @Published var isLoading = false
-    @Published var errorMessage: String?
+    // Favorites the last refresh could not reach. They keep the status they
+    // showed; the list says so (failureNotice). Cleared only by a refresh
+    // that reaches them, not at the start of the next one, so the notice
+    // doesn't flicker and isn't re-announced by every poll.
+    @Published private(set) var failedIds: Set<String> = []
     // What the last refresh has to say to VoiceOver (RefreshAnnouncement), or
     // nil. A new value per refresh, so the same sentence twice in a row is
     // still spoken twice.
@@ -15,6 +19,14 @@ class ElevatorMonitorService: ObservableObject {
     struct Announcement: Equatable {
         let id = UUID()
         let message: String
+        // Carries a failed refresh — the view adds the error haptic.
+        var isError = false
+    }
+
+    // The fixed line under the headline while favorites couldn't be
+    // refreshed; derived, so removing a favorite updates it.
+    var failureNotice: RefreshFailureNotice? {
+        RefreshFailureNotice(elevators: elevators, failedIds: failedIds)
     }
     // Favorites from before the transit.accessibility.cloud migration were
     // deleted once (their old ids don't exist in the new API) — surfaced as a
@@ -89,8 +101,8 @@ class ElevatorMonitorService: ObservableObject {
     // `requestedByUser`: only such a refresh answers "no change" to VoiceOver.
     func refresh(requestedByUser: Bool = false) async {
         isLoading = true
-        errorMessage = nil
         let current = elevators
+        let noticeWasShown = failureNotice != nil
         let (updated, failed) = await ElevatorRefresher.refreshAll(current)
         // Seed-id favorites (created from a seed preview or the offline seed
         // fallback) can come back under their live identity, bridged via the
@@ -107,16 +119,25 @@ class ElevatorMonitorService: ObservableObject {
         // "Störungen zuerst" follows the statuses that just arrived (the
         // fan-out below stores the same order).
         elevators = FavoritesOrdering.apply(order, to: updated.filter { seen.insert($0.id).inserted })
-        if !failed.isEmpty {
-            errorMessage = String(localized: "Ein oder mehrere Aufzüge konnten nicht abgerufen werden.")
-        }
+        failedIds = failed
+        let notice = failureNotice
+        var messages: [String] = []
         if let message = RefreshAnnouncement.message(
             previous: current,
             current: elevators,
             requestedByUser: requestedByUser,
             failed: !failed.isEmpty
         ) {
-            announcement = Announcement(message: message)
+            messages.append(message)
+        }
+        let announcesFailure = RefreshFailureNotice.shouldAnnounce(
+            notice, wasShown: noticeWasShown, requestedByUser: requestedByUser
+        )
+        if announcesFailure, let notice {
+            messages.append(notice.spokenMessage())
+        }
+        if !messages.isEmpty {
+            announcement = Announcement(message: messages.joined(separator: " "), isError: announcesFailure)
         }
         await RefreshFanOut.distribute(elevators, previous: current)
         isLoading = false

@@ -132,6 +132,31 @@ nonisolated enum NearbyStations {
         }
     }
 
+    // What a status refresh leaves on screen. It answers for no one when the
+    // request failed (EquipmentCatalog.equipment(for:)): the rows then still
+    // carry the catalog snapshot's statuses, which may be days old, and
+    // nothing here says so — unlike the favorites, which keep theirs next to
+    // a failure notice and a check time. So they fall to unknown; an old
+    // "in Betrieb" is never shown as current. An answer, even a partial one,
+    // is folded in as before (restated).
+    static func afterRefresh(
+        _ stations: [Station],
+        with fresh: [String: AccessibilityCloudClient.Equipment]
+    ) -> [Station] {
+        fresh.isEmpty ? unconfirmed(stations) : restated(stations, with: fresh)
+    }
+
+    // The same rows with every status unknown.
+    static func unconfirmed(_ stations: [Station]) -> [Station] {
+        stations.map { station in
+            Station(
+                name: station.name,
+                distanceMeters: station.distanceMeters,
+                elevators: station.elevators.map { Station.Elevator(id: $0.id, isWorking: nil) }
+            )
+        }
+    }
+
     // Haversine over the mean earth radius — meter-accurate at city scale.
     static func distanceMeters(
         _ latitude1: Double, _ longitude1: Double,
