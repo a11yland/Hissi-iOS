@@ -83,6 +83,14 @@ actor EquipmentCatalog {
         return cached.isEmpty ? nil : cached
     }
 
+    // When the snapshot's statuses were fetched, nil without one — the clock
+    // for a surface that shows them without a status request of its own (the
+    // nearby widget's snapshot, FR19c).
+    func snapshotFetchedAt() -> Date? {
+        loadDiskIfNeeded()
+        return cached.isEmpty ? nil : fetchedAt
+    }
+
     // Returns the catalog, refetching when the cache is stale or empty. Returns
     // nil only when there is nothing cached, the fetch fails and no seed is
     // bundled.

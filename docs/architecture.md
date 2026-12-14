@@ -26,7 +26,7 @@ flowchart TB
             fstore["FavoritesStore ⭐<br/>favoriteElevators"]
             pcache["ElevatorCache 💾<br/>cachedMonitoredElevators"]
         end
-        iwidget["iOS-Widget-Bundle<br/>„Aufzug-Status“: small / medium<br/>+ accessory* (Lock Screen)<br/>„Alle Favoriten“: large"]
+        iwidget["iOS-Widget-Bundle<br/>„Aufzug-Status“: small / medium<br/>+ accessory* (Lock Screen)<br/>„Alle Favoriten“: large<br/>„In der Nähe“: small / medium / large"]
         live["Live Activity „Live-Status“<br/>Lock Screen + Dynamic Island<br/>(user-started, time-boxed)"]
 
         search -->|"add / toggle"| fstore
@@ -158,7 +158,10 @@ defined centrally). iOS additions:
 - Both timeline providers pass the elevators through `StatusExpiry` (FR14a,
   defined centrally) and add one entry per upcoming expiry
   (`StatusExpiry.timelineDates`), so a widget or complication turns to
-  "unknown" on its own when no reload gets through for two hours.
+  "unknown" on its own when no reload gets through for two hours. The nearby
+  widget has no per-elevator check time: it applies the same limit to its
+  last successful status request and turns every station unknown, with a
+  second timeline entry at that moment (`NearbyWidgetContent`, FR19c).
 - `relevanceScore` (broken 100 / unknown 25 / else 0) ranks the widget in the
   iOS widget stack and the watch Smart Stack: a broken elevator surfaces on its
   own, an all-clear never crowds the stack.
