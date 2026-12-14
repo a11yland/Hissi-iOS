@@ -23,6 +23,52 @@ import WidgetKit
 // catalog colour resolve to its dark value.
 private let liveStatusGround = Color(red: 18/255, green: 14/255, blue: 23/255)
 
+// MARK: - Phase
+
+private extension ActivityViewContext where Attributes == LiveStatusAttributes {
+    // Live, possibly out of date, or over (LiveStatusRules.phase). The system
+    // redraws the activity at its staleDate — an overdue update or a trip's
+    // end, whichever is first — so this changes without the app running.
+    var phase: LiveStatusPhase {
+        LiveStatusRules.phase(mode: attributes.mode, state: state, isStale: isStale, now: .now)
+    }
+}
+
+// A trip's remaining time. A timer interval rather than `Text(_:style:
+// .timer)`: the latter counts *up* again once the end has passed, which would
+// make an expired live status look like it is still running; this one stops
+// at 0:00. Once ended, the word replaces the clock.
+private struct LiveStatusCountdown: View {
+    let startedAt: Date
+    let endsAt: Date
+    let phase: LiveStatusPhase
+
+    var body: some View {
+        if phase == .ended {
+            Text("Beendet")
+        } else {
+            Text(timerInterval: min(startedAt, endsAt)...endsAt, countsDown: true)
+                .monospacedDigit()
+        }
+    }
+}
+
+// The marker on its own line: symbol plus words, so it never rests on colour.
+// Hidden from VoiceOver — the status sentence it qualifies already carries it
+// (LiveStatusPhase.spoken).
+private struct LiveStatusMarker: View {
+    let phase: LiveStatusPhase
+    var text: String? = nil
+
+    var body: some View {
+        if let marker = phase.marker, let symbol = phase.markerSymbol {
+            Label(text ?? marker, systemImage: symbol)
+                .foregroundStyle(phase == .outdated ? Color.hissiStatusUnknownText : Color.hissiTextSecondary)
+                .accessibilityHidden(true)
+        }
+    }
+}
+
 // MARK: - Lock Screen / banner
 
 struct LiveStatusLockScreenView: View {
@@ -33,6 +79,7 @@ struct LiveStatusLockScreenView: View {
     private static let visibleRows = 3
 
     private var state: LiveStatusState { context.state }
+    private var phase: LiveStatusPhase { context.phase }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -80,7 +127,9 @@ struct LiveStatusLockScreenView: View {
             remaining
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(state.summary.identifiedLabel)
+        // The marker belongs to the status sentence: an outdated or ended
+        // status is never read out as current.
+        .accessibilityLabel(phase.spoken(state.summary.identifiedLabel))
     }
 
     // The countdown ticks on its own, without an update — which is what keeps
@@ -92,16 +141,22 @@ struct LiveStatusLockScreenView: View {
                 // A timer Text reserves the width of its longest possible
                 // rendering, which would squeeze the verdict into an
                 // ellipsis — a trip is two hours, "1:59:59" fits in 64 pt.
-                Text(endsAt, style: .timer)
-                    .font(.caption.monospacedDigit())
-                    .multilineTextAlignment(.trailing)
-                    .frame(maxWidth: 64, alignment: .trailing)
-                Text("verbleibend")
-                    .font(.caption2)
-                    .foregroundStyle(Color.hissiTextSecondary)
+                LiveStatusCountdown(
+                    startedAt: context.attributes.startedAt,
+                    endsAt: endsAt,
+                    phase: phase
+                )
+                .font(.caption)
+                .multilineTextAlignment(.trailing)
+                .frame(maxWidth: 64, alignment: .trailing)
+                if phase != .ended {
+                    Text("verbleibend")
+                        .font(.caption2)
+                        .foregroundStyle(Color.hissiTextSecondary)
+                }
             }
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Live-Status läuft noch")
+            .accessibilityLabel(phase == .ended ? "Live-Status beendet" : "Live-Status läuft noch")
         } else {
             Text(context.attributes.mode.label)
                 .font(.caption2)
@@ -118,13 +173,11 @@ struct LiveStatusLockScreenView: View {
                 Text("Geprüft \(MonitoredElevator.relativeTime(since: state.checkedAt))")
                     .font(.caption2)
                     .foregroundStyle(Color.hissiTextSecondary)
-                if context.isStale {
-                    // No push server: an update can be late. Say so instead of
-                    // presenting an old status as current.
-                    Label("Status möglicherweise veraltet", systemImage: "exclamationmark.triangle.fill")
-                        .font(.caption2)
-                        .foregroundStyle(Color.hissiStatusUnknownText)
-                }
+                // No push server: an update can be late and the end can pass
+                // before the app removes the activity. Say so instead of
+                // presenting an old status as current.
+                LiveStatusMarker(phase: phase)
+                    .font(.caption2)
             }
             Spacer(minLength: 8)
             endButton
@@ -203,6 +256,7 @@ struct LiveStatusWatchView: View {
     let context: ActivityViewContext<LiveStatusAttributes>
 
     private var state: LiveStatusState { context.state }
+    private var phase: LiveStatusPhase { context.phase }
 
     var body: some View {
         HStack(spacing: 8) {
@@ -225,20 +279,23 @@ struct LiveStatusWatchView: View {
                         .lineLimit(1)
                 }
                 HStack(spacing: 4) {
-                    if context.isStale {
-                        Label("Status möglicherweise veraltet", systemImage: "exclamationmark.triangle.fill")
-                            .labelStyle(.iconOnly)
-                            .foregroundStyle(Color.hissiStatusUnknownText)
-                        Text("Möglicherweise veraltet")
-                    } else {
+                    switch phase {
+                    case .live:
                         Text("Geprüft \(MonitoredElevator.relativeTime(since: state.checkedAt))")
+                    case .outdated:
+                        LiveStatusMarker(phase: phase, text: String(localized: "Möglicherweise veraltet"))
+                    case .ended:
+                        LiveStatusMarker(phase: phase, text: String(localized: "Beendet"))
                     }
                     Spacer(minLength: 4)
-                    if let endsAt = context.attributes.mode.endsAt {
-                        Text(endsAt, style: .timer)
-                            .monospacedDigit()
-                            .multilineTextAlignment(.trailing)
-                            .frame(maxWidth: 64, alignment: .trailing)
+                    if let endsAt = context.attributes.mode.endsAt, phase != .ended {
+                        LiveStatusCountdown(
+                            startedAt: context.attributes.startedAt,
+                            endsAt: endsAt,
+                            phase: phase
+                        )
+                        .multilineTextAlignment(.trailing)
+                        .frame(maxWidth: 64, alignment: .trailing)
                     }
                 }
                 .font(.caption2)
@@ -253,7 +310,7 @@ struct LiveStatusWatchView: View {
         .accessibilityLabel(
             [state.summary.spokenLabel,
              state.summary.detailLine,
-             context.isStale ? String(localized: "Status möglicherweise veraltet") : nil]
+             phase.marker]
                 .compactMap { $0 }
                 .joined(separator: ", ")
         )
@@ -291,7 +348,11 @@ struct LiveStatusActivity: Widget {
         ActivityConfiguration(for: LiveStatusAttributes.self) { context in
             LiveStatusContentView(context: context)
         } dynamicIsland: { context in
-            DynamicIsland {
+            // Every region that shows a status also shows the phase (FR21b):
+            // words where there is room, a symbol where there is not, and
+            // always in the VoiceOver sentence of the region's status.
+            let phase = context.phase
+            return DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
                     Label {
                         Text(context.state.summary.shortLabel)
@@ -300,14 +361,22 @@ struct LiveStatusActivity: Widget {
                         Image(systemName: context.state.summary.symbolName)
                     }
                     .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(context.state.summary.identifiedLabel)
+                    .accessibilityLabel(phase.spoken(context.state.summary.identifiedLabel))
                 }
                 DynamicIslandExpandedRegion(.trailing) {
                     if let endsAt = context.attributes.mode.endsAt {
-                        Text(endsAt, style: .timer)
-                            .font(.caption.monospacedDigit())
-                            .multilineTextAlignment(.trailing)
-                            .accessibilityLabel("Live-Status läuft noch")
+                        LiveStatusCountdown(
+                            startedAt: context.attributes.startedAt,
+                            endsAt: endsAt,
+                            phase: phase
+                        )
+                        .font(.caption)
+                        .multilineTextAlignment(.trailing)
+                        .accessibilityLabel(phase == .ended ? "Live-Status beendet" : "Live-Status läuft noch")
+                    } else if phase == .ended {
+                        Text("Beendet")
+                            .font(.caption2)
+                            .foregroundStyle(Color.hissiTextSecondary)
                     } else {
                         Text(context.attributes.mode.label)
                             .font(.caption2)
@@ -331,9 +400,15 @@ struct LiveStatusActivity: Widget {
                                 .foregroundStyle(Color.hissiTextSecondary)
                         }
                         HStack {
-                            Text("Geprüft \(MonitoredElevator.relativeTime(since: context.state.checkedAt))")
-                                .font(.caption2)
-                                .foregroundStyle(Color.hissiTextSecondary)
+                            if phase == .live {
+                                Text("Geprüft \(MonitoredElevator.relativeTime(since: context.state.checkedAt))")
+                                    .font(.caption2)
+                                    .foregroundStyle(Color.hissiTextSecondary)
+                            } else {
+                                LiveStatusMarker(phase: phase)
+                                    .font(.caption2)
+                                    .lineLimit(1)
+                            }
                             Spacer()
                             Button(intent: EndLiveStatusIntent()) {
                                 Text("Beenden")
@@ -347,18 +422,18 @@ struct LiveStatusActivity: Widget {
                 }
             } compactLeading: {
                 Image(systemName: context.state.summary.symbolName)
-                    .accessibilityLabel(context.state.summary.identifiedLabel)
+                    .accessibilityLabel(phase.spoken(context.state.summary.identifiedLabel))
             } compactTrailing: {
                 if #available(iOS 27.0, *) {
-                    LiveStatusCompactTrailingView(summary: context.state.summary)
+                    LiveStatusCompactTrailingView(summary: context.state.summary, phase: phase)
                 } else {
-                    Text(context.state.summary.shortLabel)
-                        .font(.caption2)
-                        .accessibilityHidden(true)
+                    LiveStatusCompactTrailing(summary: context.state.summary, phase: phase)
                 }
             } minimal: {
-                Image(systemName: context.state.summary.symbolName)
-                    .accessibilityLabel(context.state.summary.identifiedShortLabel)
+                // One symbol's worth of room: an outdated or ended status
+                // gives way to the marker rather than standing as current.
+                Image(systemName: phase.markerSymbol ?? context.state.summary.symbolName)
+                    .accessibilityLabel(phase.spoken(context.state.summary.identifiedShortLabel))
             }
         }
     }
@@ -372,11 +447,33 @@ struct LiveStatusActivity: Widget {
 private struct LiveStatusCompactTrailingView: View {
     @Environment(\.isDynamicIslandLimitedInWidth) private var isLimitedInWidth
     let summary: ElevatorSummary
+    let phase: LiveStatusPhase
 
     var body: some View {
-        Text(isLimitedInWidth ? summary.minimalLabel : summary.shortLabel)
-            .font(.caption2)
-            .accessibilityHidden(true)
+        LiveStatusCompactTrailing(summary: summary, phase: phase, isLimitedInWidth: isLimitedInWidth)
+    }
+}
+
+// The compact trailing text. Outdated: the marker symbol before the minimal
+// verdict ("⚠ 2"), so the count stays and is visibly qualified; ended: the
+// marker alone. Hidden from VoiceOver — compact leading speaks the sentence,
+// marker included.
+private struct LiveStatusCompactTrailing: View {
+    let summary: ElevatorSummary
+    let phase: LiveStatusPhase
+    var isLimitedInWidth = false
+
+    var body: some View {
+        HStack(spacing: 2) {
+            if let symbol = phase.markerSymbol {
+                Image(systemName: symbol)
+            }
+            if phase != .ended {
+                Text(phase == .live && !isLimitedInWidth ? summary.shortLabel : summary.minimalLabel)
+            }
+        }
+        .font(.caption2)
+        .accessibilityHidden(true)
     }
 }
 

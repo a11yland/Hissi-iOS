@@ -228,13 +228,29 @@ broken any more. Either way the activity ends when the last favorite is removed:
 an empty live status would sit there saying nothing. iOS also ends Live Activities
 after a few hours on its own, which the start UI says out loud.
 
+ActivityKit cannot end an activity at a set time without a push server — only a
+running app can call `end()`. So a trip's end is *shown* by the system and
+*carried out* by the app at its next chance (FR21): each update's `staleDate`
+is the earlier of "update overdue" and the end time
+(`LiveStatusRules.staleDate`), the system redraws the activity then, and
+`LiveStatusRules.phase` reads the stale flag as `.ended` — the countdown
+(stopping at 0:00) gives way to "Beendet". The app removes the activity via
+`LiveActivityController.endIfDue()`: from a timer while the process lives, on
+adoption after a cold start, and first in the background task, which asks to
+run at the end time (`LiveStatusRules.backgroundRefreshDelay`). Until one of
+those runs, an expired live status stays on screen marked as ended, never as
+live. `untilRepaired` needs fresh data and still ends on a refresh.
+
 Updates ride the existing refresh path: every `ElevatorMonitorService.refresh()`
 and every background run calls `LiveActivityController.refresh(with:)`. There is
 no push server, so those are the only moments the live status learns anything —
 and that is made visible rather than hidden: each update carries a `staleDate`
 two live-status cycles out, and past it the activity says "Status möglicherweise veraltet"
-(`context.isStale`) instead of presenting an old status as current (FR21b, same
-honesty as FR9/D3).
+(`LiveStatusPhase.outdated`) instead of presenting an old status as current (FR21b, same
+honesty as FR9/D3) — on the Lock Screen, the watch and every Dynamic Island region
+(expanded: marker line; compact: marker symbol before the minimal verdict;
+minimal: the marker symbol in place of the verdict), always in the region's
+VoiceOver sentence.
 
 Alerts compare **per elevator id** against the previous favorites, not by counts
 — one elevator breaking while another is repaired leaves the counts identical
@@ -319,7 +335,8 @@ While a **live status** (Live Activity) runs, both cadences tighten to
 `RefreshInterval.liveStatusMinutes` (10): the foreground poll reads the running state
 off `LiveActivityController`, the background scheduler off the App-Group flag
 `LiveStatusFlag` (it runs outside the main actor, and a stale hint costs
-nothing but one early request). Updating an activity from the background is
+nothing but one early request); a trip's end time, if sooner, takes the
+cadence's place so the background run can end it. Updating an activity from the background is
 allowed — only *starting* one needs the foreground. The request budget stays
 bounded either way: still one targeted request per refresh, and only for the
 couple of hours a live status lives (Q4).
