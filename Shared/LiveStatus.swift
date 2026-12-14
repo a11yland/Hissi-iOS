@@ -196,6 +196,95 @@ nonisolated enum LiveStatusRules {
         case .untilRepaired:    return state.verdict == .allWorking
         }
     }
+
+    // When an update counts as overdue: two live-status cycles after the last
+    // poll. Past it the activity no longer presents its status as current.
+    static func overdueDate(checkedAt: Date) -> Date {
+        checkedAt.addingTimeInterval(RefreshInterval.liveStatusSeconds * 2)
+    }
+
+    // The staleDate every update carries — the one moment ActivityKit redraws
+    // an activity on its own, without the app. Whichever comes first: the
+    // update being overdue, or a trip's end time. The end needs no push and no
+    // running app to *show*; only removing the activity needs the app
+    // (endIfDue at its next run), so the redraw at the end time is what keeps
+    // an expired live status from looking live in the meantime.
+    static func staleDate(mode: LiveStatusMode, state: LiveStatusState) -> Date {
+        let overdue = overdueDate(checkedAt: state.checkedAt)
+        guard let endsAt = mode.endsAt else { return overdue }
+        return min(overdue, endsAt)
+    }
+
+    // What the activity shows at render time. `isStale` is ActivityKit's flag
+    // for "staleDate has passed": when the end time was the earlier of the two
+    // candidates it is the end that made the activity stale, so the ended
+    // state needs no clock in the view. `now` catches the remaining case — a
+    // redraw after the end that followed an earlier overdue marker.
+    static func phase(
+        mode: LiveStatusMode,
+        state: LiveStatusState,
+        isStale: Bool,
+        now: Date
+    ) -> LiveStatusPhase {
+        if shouldEnd(mode: mode, state: state, now: now) { return .ended }
+        guard isStale else { return .live }
+        if let endsAt = mode.endsAt, endsAt <= overdueDate(checkedAt: state.checkedAt) {
+            return .ended
+        }
+        return .outdated
+    }
+
+    // How soon the background task should run next. While a trip runs it asks
+    // for its end time if that comes before the regular cadence, so the
+    // activity is removed close to its end rather than up to a cycle late.
+    // earliestBeginDate stays a hint — the system decides when it really runs.
+    static func backgroundRefreshDelay(running: Bool, endsAt: Date?, now: Date) -> TimeInterval {
+        let regular = RefreshInterval.interval(liveStatusRunning: running)
+        guard running, let endsAt else { return regular }
+        return min(regular, max(0, endsAt.timeIntervalSince(now)))
+    }
+}
+
+// MARK: - Phase
+
+// Where a running live status stands, as drawn on every surface (Lock Screen,
+// every Dynamic Island region, watch). Without a push server an update can be
+// late and the end can pass before the app gets to end the activity — both
+// are said out loud, never shown as a live, current status (FR21, FR21b).
+nonisolated enum LiveStatusPhase: Equatable {
+    case live
+    // An update is overdue: the status shown may no longer hold.
+    case outdated
+    // The end time has passed (or the end rule holds) — the activity only
+    // waits for the app to remove it.
+    case ended
+
+    // The marker in words — on screen next to a symbol, and part of the
+    // VoiceOver sentence, never colour alone.
+    var marker: String? {
+        switch self {
+        case .live:     nil
+        case .outdated: String(localized: "Status möglicherweise veraltet")
+        case .ended:    String(localized: "Live-Status beendet")
+        }
+    }
+
+    // The symbol that carries the marker where there is no room for words
+    // (minimal, compact).
+    var markerSymbol: String? {
+        switch self {
+        case .live:     nil
+        case .outdated: "exclamationmark.triangle.fill"
+        case .ended:    "flag.checkered"
+        }
+    }
+
+    // A status sentence with the marker appended, so VoiceOver hears it in
+    // the same breath as the status it qualifies.
+    func spoken(_ sentence: String) -> String {
+        guard let marker else { return sentence }
+        return "\(sentence), \(marker)"
+    }
 }
 
 // MARK: - Cadence hint
@@ -216,4 +305,12 @@ nonisolated enum LiveStatusFlag {
         get { defaults.bool(forKey: key) }
         set { defaults.set(newValue, forKey: key) }
     }
+
+    // A running trip's end time, so the scheduler can ask to run at the end
+    // (LiveStatusRules.backgroundRefreshDelay). Nil for untilRepaired.
+    static var endsAt: Date? {
+        get { defaults.object(forKey: endsAtKey) as? Date }
+        set { defaults.set(newValue, forKey: endsAtKey) }
+    }
+    private static let endsAtKey = "liveStatusEndsAt"
 }

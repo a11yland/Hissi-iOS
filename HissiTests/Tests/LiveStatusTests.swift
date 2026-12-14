@@ -220,6 +220,110 @@ import Testing
         #expect(LiveStatusAlert.repaired(station: "U Stadtmitte").title == "Aufzug wieder in Betrieb")
     }
 
+    // MARK: - End and staleness (FR21, FR21b)
+
+    // The staleDate is the only redraw ActivityKit does without the app, so a
+    // trip's end time must be it whenever it comes before the overdue mark.
+    @Test func staleDateIsTheEarlierOfOverdueAndTheEnd() {
+        let checked = Date(timeIntervalSince1970: 1_700_000_000)
+        let state = LiveStatusState([elevator("a", false)], checkedAt: checked)
+        let overdue = checked.addingTimeInterval(RefreshInterval.liveStatusSeconds * 2)
+        #expect(LiveStatusRules.overdueDate(checkedAt: checked) == overdue)
+        #expect(LiveStatusRules.staleDate(mode: .untilRepaired, state: state) == overdue)
+        let soon = checked.addingTimeInterval(60)
+        #expect(LiveStatusRules.staleDate(mode: .trip(endsAt: soon), state: state) == soon)
+        let later = overdue.addingTimeInterval(3600)
+        #expect(LiveStatusRules.staleDate(mode: .trip(endsAt: later), state: state) == overdue)
+    }
+
+    @Test func phaseIsLiveUntilStale() {
+        let checked = Date(timeIntervalSince1970: 1_700_000_000)
+        let state = LiveStatusState([elevator("a", false)], checkedAt: checked)
+        let trip = LiveStatusMode.trip(endsAt: checked.addingTimeInterval(LiveStatusMode.tripDuration))
+        #expect(LiveStatusRules.phase(mode: trip, state: state, isStale: false, now: checked) == .live)
+        #expect(LiveStatusRules.phase(mode: .untilRepaired, state: state, isStale: false, now: checked) == .live)
+    }
+
+    // Stale because an update is late, with the end still ahead.
+    @Test func overdueUpdateMarksTheStatusOutdated() {
+        let checked = Date(timeIntervalSince1970: 1_700_000_000)
+        let state = LiveStatusState([elevator("a", false)], checkedAt: checked)
+        let overdue = LiveStatusRules.overdueDate(checkedAt: checked)
+        let trip = LiveStatusMode.trip(endsAt: overdue.addingTimeInterval(3600))
+        #expect(LiveStatusRules.phase(mode: trip, state: state, isStale: true, now: overdue) == .outdated)
+        #expect(LiveStatusRules.phase(mode: .untilRepaired, state: state, isStale: true, now: overdue) == .outdated)
+    }
+
+    // Stale because the end time came first: ended, even if the view's clock
+    // were behind — the flag alone decides.
+    @Test func staleAtTheEndTimeMeansEnded() {
+        let checked = Date(timeIntervalSince1970: 1_700_000_000)
+        let state = LiveStatusState([elevator("a", false)], checkedAt: checked)
+        let endsAt = checked.addingTimeInterval(60)
+        #expect(LiveStatusRules.phase(
+            mode: .trip(endsAt: endsAt), state: state, isStale: true, now: checked
+        ) == .ended)
+    }
+
+    // Outdated first, then the end passes without an update: any later redraw
+    // shows it ended, never live.
+    @Test func endAfterAnOverdueMarkerIsEnded() {
+        let checked = Date(timeIntervalSince1970: 1_700_000_000)
+        let state = LiveStatusState([elevator("a", false)], checkedAt: checked)
+        let endsAt = LiveStatusRules.overdueDate(checkedAt: checked).addingTimeInterval(600)
+        #expect(LiveStatusRules.phase(
+            mode: .trip(endsAt: endsAt), state: state, isStale: true, now: endsAt
+        ) == .ended)
+        #expect(LiveStatusRules.phase(
+            mode: .trip(endsAt: endsAt), state: state, isStale: false, now: endsAt
+        ) == .ended)
+    }
+
+    // "Bis alles wieder läuft" keeps ending on good news — the final content
+    // the app leaves on screen reads as ended.
+    @Test func untilRepairedAllClearIsEnded() {
+        let state = LiveStatusState([elevator("a", true)])
+        #expect(LiveStatusRules.phase(
+            mode: .untilRepaired, state: state, isStale: false, now: state.checkedAt
+        ) == .ended)
+    }
+
+    // The marker is words and part of the spoken sentence, never colour alone.
+    @Test func markerIsSpokenWithTheStatus() {
+        #expect(LiveStatusPhase.live.marker == nil)
+        #expect(LiveStatusPhase.live.markerSymbol == nil)
+        #expect(LiveStatusPhase.live.spoken("Hissi: OK") == "Hissi: OK")
+        #expect(LiveStatusPhase.outdated.spoken("Hissi: 2 defekt")
+            == "Hissi: 2 defekt, Status möglicherweise veraltet")
+        #expect(LiveStatusPhase.ended.spoken("Hissi: 2 defekt")
+            == "Hissi: 2 defekt, Live-Status beendet")
+        #expect(LiveStatusPhase.outdated.markerSymbol != nil)
+        #expect(LiveStatusPhase.ended.markerSymbol != nil)
+    }
+
+    // The background task asks to run at a trip's end when that is sooner
+    // than the regular cadence — the chance to remove the activity on time.
+    @Test func backgroundRefreshAimsAtTheTripEnd() {
+        let now = Date(timeIntervalSince1970: 1_700_000_000)
+        let regular = RefreshInterval.liveStatusSeconds
+        #expect(LiveStatusRules.backgroundRefreshDelay(running: false, endsAt: nil, now: now)
+            == RefreshInterval.seconds)
+        #expect(LiveStatusRules.backgroundRefreshDelay(running: true, endsAt: nil, now: now) == regular)
+        #expect(LiveStatusRules.backgroundRefreshDelay(
+            running: true, endsAt: now.addingTimeInterval(120), now: now
+        ) == 120)
+        #expect(LiveStatusRules.backgroundRefreshDelay(
+            running: true, endsAt: now.addingTimeInterval(regular * 3), now: now
+        ) == regular)
+        #expect(LiveStatusRules.backgroundRefreshDelay(
+            running: true, endsAt: now.addingTimeInterval(-60), now: now
+        ) == 0)
+        // A leftover end time without a running live status changes nothing.
+        #expect(LiveStatusRules.backgroundRefreshDelay(
+            running: false, endsAt: now.addingTimeInterval(60), now: now
+        ) == RefreshInterval.seconds)
+    }
+
     // MARK: - Cadence
 
     // The tighter cadence is what makes a Live Activity worth having; it must
