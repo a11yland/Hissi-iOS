@@ -813,17 +813,6 @@
         }
       }
     },
-    "Hissi-Favoriten" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hissi favorites"
-          }
-        }
-      }
-    },
     "Hissi: %@" : {
       "shouldTranslate" : false
     },

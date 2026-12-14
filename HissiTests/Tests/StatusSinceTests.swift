@@ -226,7 +226,7 @@ private let fixtureNow = date("2026-07-01T12:00:00Z")
         #expect(kept.organizationName == "DB InfraGO")
     }
 
-    // The date is status: it stays out of the iCloud copy and the export,
+    // The date is status: it stays out of the iCloud copy,
     // and adopting a cloud list keeps the local one.
     @Test func cloudCopyCarriesNoDateAndMergeKeepsTheLocalOne() {
         let local = favorite(isWorking: false, since: since)
