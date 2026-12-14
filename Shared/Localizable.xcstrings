@@ -856,16 +856,6 @@
         }
       }
     },
-    "In der Nähe alle in Betrieb" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "All nearby in service"
-          }
-        }
-      }
-    },
     "In der Nähe" : {
       "localizations" : {
         "en" : {

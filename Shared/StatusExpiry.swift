@@ -12,14 +12,26 @@ import Foundation
 // source's own freshness and has its own warning (FR9).
 //
 // Pure Foundation, unit-tested; the timeline providers apply it per entry.
-// The app's own lists don't: they show "Geprüft vor …" instead (FR9), and the
-// live status marks itself as possibly outdated (FR21b).
+// The nearby widget applies the same limit to its last status request
+// (NearbyWidgetContent, FR19c). The app's own lists don't: they show
+// "Geprüft vor …" instead (FR9), and the live status marks itself as possibly
+// outdated (FR21b).
 nonisolated enum StatusExpiry {
     static func isExpired(_ elevator: MonitoredElevator, asOf date: Date) -> Bool {
         // Unknown has nothing left to expire. A status without a check time
         // carries no evidence of its age either way and stays as it is.
         guard elevator.isWorking != nil, let checked = elevator.lastChecked else { return false }
-        return date.timeIntervalSince(checked) >= RefreshInterval.statusExpirySeconds
+        return isExpired(checkedAt: checked, asOf: date)
+    }
+
+    // The rule itself, for a check time of any surface.
+    static func isExpired(checkedAt checked: Date, asOf date: Date) -> Bool {
+        date >= expiry(ofCheckAt: checked)
+    }
+
+    // When a status checked at `checked` stops being presentable.
+    static func expiry(ofCheckAt checked: Date) -> Date {
+        checked.addingTimeInterval(RefreshInterval.statusExpirySeconds)
     }
 
     // The elevators as a surface may present them at `date`: expired ones
@@ -44,8 +56,8 @@ nonisolated enum StatusExpiry {
     static func upcomingExpiries(_ elevators: [MonitoredElevator], after date: Date) -> [Date] {
         let dates = elevators.compactMap { elevator -> Date? in
             guard elevator.isWorking != nil, let checked = elevator.lastChecked else { return nil }
-            let expiry = checked.addingTimeInterval(RefreshInterval.statusExpirySeconds)
-            return expiry > date ? expiry : nil
+            let expires = expiry(ofCheckAt: checked)
+            return expires > date ? expires : nil
         }
         return Array(Set(dates)).sorted()
     }
