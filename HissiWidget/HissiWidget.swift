@@ -125,15 +125,23 @@ struct Provider: TimelineProvider {
         // Snapshot must render fast: preview data in the gallery, otherwise the
         // cache — no network round-trip. getTimeline does the live fetch.
         let elevators = context.isPreview ? previewElevators(showBroken: true) : cachedElevators()
-        completion(LiftEntry(date: .now, elevators: elevators))
+        completion(LiftEntry(date: .now, elevators: StatusExpiry.apply(elevators, asOf: .now)))
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<LiftEntry>) -> Void) {
         Task {
             let elevators = await fetchAllElevators()
-            let entry = LiftEntry(date: .now, elevators: elevators)
-            let next = Calendar.current.date(byAdding: .minute, value: RefreshInterval.minutes, to: .now) ?? .now
-            completion(Timeline(entries: [entry], policy: .after(next)))
+            let now = Date.now
+            // One entry for now, one for each moment a status expires
+            // (FR14a): if no reload gets through after this one, the widget
+            // still turns to "unknown" on its own instead of repeating the
+            // last verdict. A failed fetch answered from the cache, so an
+            // entry may be expired from the start.
+            let entries = StatusExpiry.timelineDates(elevators, from: now).map {
+                LiftEntry(date: $0, elevators: StatusExpiry.apply(elevators, asOf: $0))
+            }
+            let next = Calendar.current.date(byAdding: .minute, value: RefreshInterval.minutes, to: now) ?? now
+            completion(Timeline(entries: entries, policy: .after(next)))
         }
     }
 }

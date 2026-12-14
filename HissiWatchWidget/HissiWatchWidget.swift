@@ -77,20 +77,32 @@ struct Provider: TimelineProvider {
         // Snapshot must render fast: preview data in the gallery, otherwise the
         // mirrored cache — no network round-trip. getTimeline does the live fetch.
         let elevators = context.isPreview ? previewElevators(showBroken: true) : ElevatorCache.load()
-        completion(LiftEntry(date: .now, elevators: elevators, membershipKnown: ElevatorCache.hasStoredOnce))
+        completion(LiftEntry(
+            date: .now,
+            elevators: StatusExpiry.apply(elevators, asOf: .now),
+            membershipKnown: ElevatorCache.hasStoredOnce
+        ))
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<LiftEntry>) -> Void) {
         Task {
             let elevators = await fetchAllElevators()
             let now = Date.now
-            // The complications show status only (no data-age display), so a
-            // single entry per refresh interval suffices.
+            // The complications show status only (no data-age display), so
+            // one entry per refresh interval suffices — plus one for each
+            // moment a status expires (FR14a): without a time on the face,
+            // turning to "unknown" is the only way an unconfirmed verdict
+            // can stop looking current when no reload gets through.
+            let membershipKnown = ElevatorCache.hasStoredOnce
+            let entries = StatusExpiry.timelineDates(elevators, from: now).map {
+                LiftEntry(
+                    date: $0,
+                    elevators: StatusExpiry.apply(elevators, asOf: $0),
+                    membershipKnown: membershipKnown
+                )
+            }
             let next = Calendar.current.date(byAdding: .minute, value: RefreshInterval.minutes, to: now) ?? now
-            completion(Timeline(
-                entries: [LiftEntry(date: now, elevators: elevators, membershipKnown: ElevatorCache.hasStoredOnce)],
-                policy: .after(next)
-            ))
+            completion(Timeline(entries: entries, policy: .after(next)))
         }
     }
 }

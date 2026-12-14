@@ -155,6 +155,10 @@ defined centrally). iOS additions:
 - `affectedStations` lists the stations behind a non-clear verdict (broken
   first, deduplicated) — the one extra line the rectangular families have room
   for.
+- Both timeline providers pass the elevators through `StatusExpiry` (FR14a,
+  defined centrally) and add one entry per upcoming expiry
+  (`StatusExpiry.timelineDates`), so a widget or complication turns to
+  "unknown" on its own when no reload gets through for two hours.
 - `relevanceScore` (broken 100 / unknown 25 / else 0) ranks the widget in the
   iOS widget stack and the watch Smart Stack: a broken elevator surfaces on its
   own, an all-clear never crowds the stack.
