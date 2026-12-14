@@ -30,9 +30,9 @@ nonisolated struct FavoritesCloudSnapshot: Codable, Equatable {
 }
 
 nonisolated extension MonitoredElevator {
-    // The favorite without its status — what leaves the device (iCloud copy,
-    // export file): membership and placement, never a status that is stale
-    // by the time anyone reads it.
+    // The favorite without its status — what leaves the device (the iCloud
+    // copy): membership and placement, never a status that is stale by the
+    // time anyone reads it.
     var withoutStatus: MonitoredElevator {
         var identity = self
         identity.isWorking = nil
