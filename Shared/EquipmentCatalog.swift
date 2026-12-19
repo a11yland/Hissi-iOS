@@ -288,17 +288,38 @@ actor EquipmentCatalog {
         )
     }
 
-    // The station's own coordinate for a record that has none — after the
-    // live centroid and the seed's siblings, never instead of them. Pure,
+    // How far an elevator may lie from its station before its coordinate
+    // counts as a data error. In the bundled seed every elevator but two is
+    // within 500 m of its station; the two are 5 km and 44 km off (issue
+    // a11yland/Hissi#12: a Leopoldplatz lift at Wittenbergplatz's coordinate
+    // put the whole station there in "In der Nähe"). The walking radius is
+    // the limit: an error below it cannot move a station out of reach.
+    nonisolated static let stationCoordinateToleranceMeters = NearbyStations.walkingRadiusMeters
+
+    // Whether the record's own coordinate is too far from its station to be
+    // believed. Without a coordinate there is nothing to doubt. Pure,
     // unit-tested.
+    nonisolated static func isMisplaced(
+        _ equipment: AccessibilityCloudClient.Equipment,
+        from station: SeedCatalog.Station
+    ) -> Bool {
+        guard let latitude = equipment.latitude, let longitude = equipment.longitude else { return false }
+        return NearbyStations.distanceMeters(latitude, longitude, station.latitude, station.longitude)
+            > stationCoordinateToleranceMeters
+    }
+
+    // The station's own coordinate for a record that has none — after the
+    // live centroid and the seed's siblings, never instead of them — and for
+    // one whose coordinate is misplaced (isMisplaced): one wrong elevator
+    // must not move its station. Pure, unit-tested.
     nonisolated static func stationCoordinated(
         _ equipment: AccessibilityCloudClient.Equipment,
         from stationsById: [String: SeedCatalog.Station]
     ) -> AccessibilityCloudClient.Equipment {
-        guard equipment.latitude == nil || equipment.longitude == nil || equipment.region == nil,
-              let station = stationsById[equipment.stationId]
-        else { return equipment }
+        guard let station = stationsById[equipment.stationId] else { return equipment }
         let needsCoordinate = equipment.latitude == nil || equipment.longitude == nil
+            || isMisplaced(equipment, from: station)
+        guard needsCoordinate || equipment.region == nil else { return equipment }
         return AccessibilityCloudClient.Equipment(
             id: equipment.id,
             inventoryId: equipment.inventoryId,
