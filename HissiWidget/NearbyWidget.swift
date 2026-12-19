@@ -14,6 +14,11 @@ import WidgetKit
 // coordinates, and one targeted status request per timeline — never a full
 // catalog build here, that stays with the app's search. Before the app has
 // ever built a catalog, the seed previews names with unknown statuses.
+//
+// The tile shows no time, so the statuses expire like the favorites
+// widgets' (FR19c, NearbyWidgetContent): two hours after the last successful
+// status request every station reads as unknown, through a second timeline
+// entry — the widget flips on its own when no reload gets through.
 struct NearbyWidgetEntry: TimelineEntry {
     enum State: Equatable {
         case preview
@@ -74,10 +79,18 @@ private final class WidgetLocationFetcher: NSObject, CLLocationManagerDelegate {
 // MARK: - Timeline
 
 struct NearbyWidgetProvider: TimelineProvider {
-    // More than the app's five: a tile has no scroll, the large family is
-    // the "show me everything" surface, and eight covers every walkable
-    // radius in the network.
-    private static let stationLimit = 8
+    // What a timeline is built from: the stations as last fetched, and when
+    // a status request last answered for them (nil: none did).
+    private struct Nearby {
+        var state: NearbyWidgetEntry.State
+        var checkedAt: Date?
+
+        // The state as the widget may present it at `date` (FR19c).
+        func state(asOf date: Date) -> NearbyWidgetEntry.State {
+            guard case .stations(let stations) = state else { return state }
+            return .stations(NearbyWidgetContent.presented(stations, checkedAt: checkedAt, asOf: date))
+        }
+    }
 
     func placeholder(in context: Context) -> NearbyWidgetEntry {
         NearbyWidgetEntry(date: .now, state: .preview)
@@ -90,42 +103,56 @@ struct NearbyWidgetProvider: TimelineProvider {
         }
         // Fast path: last known fix and whatever statuses the snapshot has.
         Task { @MainActor in
-            let state = await Self.nearbyState(freshLocation: false, refreshStatus: false)
-            completion(NearbyWidgetEntry(date: .now, state: state))
+            let nearby = await Self.nearby(freshLocation: false, refreshStatus: false)
+            let now = Date.now
+            completion(NearbyWidgetEntry(date: now, state: nearby.state(asOf: now)))
         }
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<NearbyWidgetEntry>) -> Void) {
         Task { @MainActor in
-            let state = await Self.nearbyState(freshLocation: true, refreshStatus: true)
-            let next = Calendar.current.date(byAdding: .minute, value: RefreshInterval.minutes, to: .now) ?? .now
-            completion(Timeline(entries: [NearbyWidgetEntry(date: .now, state: state)], policy: .after(next)))
+            let nearby = await Self.nearby(freshLocation: true, refreshStatus: true)
+            let now = Date.now
+            // One entry for now, one at the expiry (FR19c): if no reload gets
+            // through after this one, the stations still turn to unknown
+            // instead of repeating an old "in Betrieb".
+            let entries = NearbyWidgetContent.timelineDates(checkedAt: nearby.checkedAt, from: now).map {
+                NearbyWidgetEntry(date: $0, state: nearby.state(asOf: $0))
+            }
+            let next = Calendar.current.date(byAdding: .minute, value: RefreshInterval.minutes, to: now) ?? now
+            completion(Timeline(entries: entries, policy: .after(next)))
         }
     }
 
     @MainActor
-    private static func nearbyState(freshLocation: Bool, refreshStatus: Bool) async -> NearbyWidgetEntry.State {
+    private static func nearby(freshLocation: Bool, refreshStatus: Bool) async -> Nearby {
         let fetcher = WidgetLocationFetcher()
-        guard fetcher.isAuthorized else { return .notAuthorized }
+        guard fetcher.isAuthorized else { return Nearby(state: .notAuthorized) }
         guard let fix = freshLocation ? await fetcher.fetch() : fetcher.lastKnown else {
-            return .locationUnavailable
+            return Nearby(state: .locationUnavailable)
         }
         // Read-only snapshot: a stale catalog is fine for names and
         // coordinates, and a rebuild is the app's job (30 s, megabytes —
         // not for a widget's budget).
-        let catalog = await EquipmentCatalog.shared.snapshot(rebuildingIfStale: false)
-            ?? EquipmentCatalog.overlaid(live: [], seed: SeedCatalog.records)
+        let snapshot = await EquipmentCatalog.shared.snapshot(rebuildingIfStale: false)
+        let catalog = snapshot ?? EquipmentCatalog.overlaid(live: [], seed: SeedCatalog.records)
+        // Without a request of its own, the statuses are the snapshot's and
+        // as old as it is (the seed has none to age).
+        var checkedAt = snapshot == nil ? nil : await EquipmentCatalog.shared.snapshotFetchedAt()
         var stations = NearbyStations.nearest(
             toLatitude: fix.coordinate.latitude, longitude: fix.coordinate.longitude,
-            in: catalog, limit: stationLimit
+            in: catalog, limit: NearbyWidgetContent.stationLimit
         )
         if refreshStatus, !stations.isEmpty {
             let fresh = await EquipmentCatalog.shared.equipment(for: NearbyStations.elevatorIds(of: stations))
             // A failed request leaves the rows unknown rather than at the
-            // snapshot's possibly old status.
+            // snapshot's possibly old status. An answer counts from now —
+            // one from the still-fresh catalog cache is at most its TTL
+            // (10 min) older, well inside the expiry.
             stations = NearbyStations.afterRefresh(stations, with: fresh)
+            checkedAt = fresh.isEmpty ? nil : .now
         }
-        return .stations(stations)
+        return Nearby(state: .stations(stations), checkedAt: checkedAt)
     }
 }
 
@@ -185,8 +212,8 @@ struct NearbyWidgetEntryView: View {
                 let stations = stations ?? []
                 switch family {
                 case .systemSmall: NearbyWidgetSmallView(stations: stations)
-                case .systemLarge: NearbyWidgetListView(stations: stations, maxRows: 8)
-                default:           NearbyWidgetListView(stations: stations, maxRows: 3)
+                case .systemLarge: NearbyWidgetListView(stations: stations, size: .large)
+                default:           NearbyWidgetListView(stations: stations, size: .medium)
                 }
             }
         }
@@ -209,35 +236,16 @@ struct NearbyWidgetEntryView: View {
     }
 }
 
-// Only what is not working makes a row — a station whose lifts all run is
-// no news. With every nearby lift working, the mark takes the room and the
-// verdict is one line, like the status widgets' all-clear.
-private func affected(_ stations: [NearbyStations.Station]) -> [NearbyStations.Station] {
-    stations.filter { $0.status != .working }
-}
-
-private func allClear(_ stations: [NearbyStations.Station]) -> Bool {
-    !stations.isEmpty && affected(stations).isEmpty
-}
-
-private let nearbyAllClearLabel = String(localized: "In der Nähe alle in Betrieb")
-
-// The nearest affected station only — the one the user is most likely
-// heading for.
+// The nearest station, whatever its status — the one the user is most likely
+// heading for (FR19c).
 struct NearbyWidgetSmallView: View {
     let stations: [NearbyStations.Station]
 
-    var body: some View {
-        if allClear(stations) {
-            WidgetAllClearView(label: nearbyAllClearLabel, markHeight: 40)
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(nearbyAllClearLabel)
-        } else {
-            content
-        }
+    private var nearest: NearbyStations.Station? {
+        NearbyWidgetContent.shown(stations, for: .small).first
     }
 
-    private var content: some View {
+    var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 6) {
                 WidgetMark()
@@ -245,7 +253,7 @@ struct NearbyWidgetSmallView: View {
                     .font(.caption2.weight(.semibold))
                     .foregroundStyle(Color.hissiTextSecondary)
             }
-            if let station = affected(stations).first {
+            if let station = nearest {
                 Spacer(minLength: 0)
                 Text(station.name)
                     .font(.subheadline.weight(.semibold))
@@ -273,32 +281,21 @@ struct NearbyWidgetSmallView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(
-            affected(stations).first.map(accessibleRow)
+            nearest.map(accessibleRow)
                 ?? String(localized: "Keine Station mit Aufzug in der Nähe gefunden.")
         )
     }
 }
 
-// Shared by systemMedium and systemLarge: same rows, different cap. Sorted
-// by distance only, like everywhere else — status is what a row says, not
-// where it sits.
+// Shared by systemMedium and systemLarge: the nearest stations, as many as
+// the size has rows for, whatever their status. Sorted by distance only,
+// like everywhere else — status is what a row says, not where it sits.
 struct NearbyWidgetListView: View {
     let stations: [NearbyStations.Station]
-    let maxRows: Int
+    let size: NearbyWidgetContent.Size
 
     var body: some View {
-        if allClear(stations) {
-            WidgetAllClearView(label: nearbyAllClearLabel, markHeight: 56)
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(nearbyAllClearLabel)
-        } else {
-            list
-        }
-    }
-
-    private var list: some View {
-        let rows = affected(stations)
-        return VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 6) {
                 WidgetMark()
                 Image(systemName: "location.fill")
@@ -318,13 +315,8 @@ struct NearbyWidgetListView: View {
                     .font(.caption)
                     .foregroundStyle(Color.hissiTextSecondary)
             }
-            ForEach(rows.prefix(maxRows)) { station in
+            ForEach(NearbyWidgetContent.shown(stations, for: size)) { station in
                 row(station)
-            }
-            if rows.count > maxRows {
-                Text("+ \(rows.count - maxRows) weitere")
-                    .font(.caption2)
-                    .foregroundStyle(Color.hissiTextSecondary)
             }
             Spacer(minLength: 0)
         }
