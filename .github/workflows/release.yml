@@ -2,7 +2,7 @@ name: Release
 
 # Manual only. Marks a released version: tags the commit `v<version>` and
 # publishes a GitHub release whose notes are the in-app "Was ist neu"
-# (scripts/release-notes.py, German and English). Nothing is built or
+# (scripts/release-notes.py, in English). Nothing is built or
 # uploaded here — Xcode Cloud archives every push to main into TestFlight,
 # and the version is bumped by hand at the start of a release cycle
 # (MARKETING_VERSION stays put until the version is approved, see CLAUDE.md).

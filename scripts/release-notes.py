@@ -4,8 +4,9 @@
 The sheet is the curated changelog: `WhatsNewSheet.notes` in
 Hissi/Views/WelcomeSheet.swift holds one `case "<version>":` per release with
 notes, each a FeatureRow(title:, detail:) whose German literals are the keys
-into Shared/Localizable.xcstrings. This prints them as Markdown, German first,
-English below, so the GitHub release says what the app says.
+into Shared/Localizable.xcstrings. This prints their English translations as
+Markdown, so the GitHub release says what the app says. English only: the
+release pages of both app repos are English throughout.
 
 A version missing from WelcomeGate.curatedVersions is a bugfix release (the
 app stays silent); it gets a generic line instead of an error. Notes in the
@@ -75,15 +76,11 @@ def main() -> None:
         sys.exit(f"error: WhatsNewSheet has notes for {version}, but WelcomeGate.curatedVersions lacks it")
 
     if not rows:
-        print("## Was ist neu\n\nFehlerbehebungen und kleinere Verbesserungen.\n")
         print("## What's new\n\nBug fixes and minor improvements.")
         return
 
     catalog = json.loads(CATALOG.read_text())
-    print("## Was ist neu\n")
-    for title, detail in rows:
-        print(f"- **{title}**: {detail}")
-    print("\n## What's new\n")
+    print("## What's new\n")
     for title, detail in rows:
         print(f"- **{english(catalog, title)}**: {english(catalog, detail)}")
 
