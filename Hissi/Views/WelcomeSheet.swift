@@ -174,6 +174,29 @@ struct WhatsNewSheet: View {
                 title: "Aktualisierte Aufzugsdaten",
                 detail: "Einige Aufzüge haben genauere Beschreibungen, zum Beispiel mit Straßenname und Fahrtrichtung."
             )
+        case "1.6.0":
+            // What both the list and the glanceable surfaces now get right: no
+            // old status passes for current.
+            FeatureRow(
+                symbol: "clock.arrow.circlepath",
+                title: "Letzter Stand bleibt",
+                detail: "Scheitert eine Aktualisierung, behalten deine Favoriten ihren letzten Status. Ein Hinweis sagt, wie alt er ist."
+            )
+            FeatureRow(
+                symbol: "square.grid.2x2",
+                title: "Kein alter Status in Widgets",
+                detail: "Widgets zeigen einen Status höchstens zwei Stunden ohne neue Prüfung. Danach steht dort „unbekannt“."
+            )
+            FeatureRow(
+                symbol: "location",
+                title: "Alle Stationen in der Nähe",
+                detail: "Das Widget „In der Nähe“ zeigt jetzt die nächsten Stationen mit ihrem Status, auch wenn alle Aufzüge laufen."
+            )
+            FeatureRow(
+                symbol: "bell.badge",
+                title: "Live-Status endet pünktlich",
+                detail: "Der Live-Status zeigt zur Endzeit „Beendet“. Ist er nicht mehr aktuell, steht das jetzt auch in der Dynamic Island."
+            )
         default:
             EmptyView()
         }

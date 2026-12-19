@@ -246,6 +246,16 @@
         }
       }
     },
+    "Alle Stationen in der Nähe" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Every station nearby"
+          }
+        }
+      }
+    },
     "Alle überwachten Aufzüge in einer Liste." : {
       "localizations" : {
         "en" : {
@@ -382,6 +392,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Your favorites now reliably say why an elevator is out of service."
+          }
+        }
+      }
+    },
+    "Das Widget „In der Nähe“ zeigt jetzt die nächsten Stationen mit ihrem Status, auch wenn alle Aufzüge laufen." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The \"Nearby\" widget now shows the nearest stations with their status, even when every elevator works."
           }
         }
       }
@@ -572,6 +592,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Your recent search terms appear here."
+          }
+        }
+      }
+    },
+    "Der Live-Status zeigt zur Endzeit „Beendet“. Ist er nicht mehr aktuell, steht das jetzt auch in der Dynamic Island." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The live status shows \"Ended\" at its end time. When it is out of date, the Dynamic Island now says so too."
           }
         }
       }
@@ -909,6 +939,16 @@
         }
       }
     },
+    "Kein alter Status in Widgets" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No old status in widgets"
+          }
+        }
+      }
+    },
     "Kein Aufzug ausgewählt" : {
       "localizations" : {
         "en" : {
@@ -979,6 +1019,16 @@
         }
       }
     },
+    "Letzter Stand bleibt" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last status stays"
+          }
+        }
+      }
+    },
     "Letzter Stand: %@" : {
       "localizations" : {
         "en" : {
@@ -1045,6 +1095,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Live-Status ended"
+          }
+        }
+      }
+    },
+    "Live-Status endet pünktlich" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Live status ends on time"
           }
         }
       }
@@ -1265,6 +1325,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Saxony-Anhalt"
+          }
+        }
+      }
+    },
+    "Scheitert eine Aktualisierung, behalten deine Favoriten ihren letzten Status. Ein Hinweis sagt, wie alt er ist." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When an update fails, your favorites keep their last status. A notice says how old it is."
           }
         }
       }
@@ -1508,6 +1578,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Widgets and the live status list only elevators that are out of service. When everything is running, they show the Hissi mark."
+          }
+        }
+      }
+    },
+    "Widgets zeigen einen Status höchstens zwei Stunden ohne neue Prüfung. Danach steht dort „unbekannt“." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Widgets show a status for at most two hours without a new check. After that they say \"unknown\"."
           }
         }
       }
