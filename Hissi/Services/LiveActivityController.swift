@@ -13,6 +13,13 @@ import Foundation
 // in freshness is made visible instead of hidden: each update carries a
 // staleDate, and the Live Activity marks itself as possibly outdated once it
 // passes (same honesty as FR9/D3, never a stale status presented as current).
+//
+// Ending: ActivityKit cannot end an activity at a set time without a push
+// server — only a running app can call end(). So the end is drawn by the
+// system (a trip's end time is also its staleDate, and the views show "Live-
+// Status beendet" from then on), and the activity is removed at the app's
+// next chance: a timer while the app runs, adoption on launch, and the
+// background task, which asks to run at the end time (endIfDue).
 @MainActor
 final class LiveActivityController: ObservableObject {
     static let shared = LiveActivityController()
@@ -25,6 +32,10 @@ final class LiveActivityController: ObservableObject {
     // and the capped ContentState rows are not enough to do that.
     private var lastElevators: [MonitoredElevator]?
     private var stateObserver: Task<Void, Never>?
+    // Ends a trip on time while the process is alive (foreground, or the
+    // seconds after a background run) — the refresh loop alone could be up
+    // to a cycle late.
+    private var endTimer: Task<Void, Never>?
 
     private init() {
         adoptRunningActivity()
@@ -59,7 +70,7 @@ final class LiveActivityController: ObservableObject {
         do {
             let started = try Activity<LiveStatusAttributes>.request(
                 attributes: LiveStatusAttributes(startedAt: Date(), mode: mode),
-                content: content(for: state),
+                content: content(for: state, mode: mode),
                 pushType: nil
             )
             lastElevators = elevators
@@ -88,9 +99,9 @@ final class LiveActivityController: ObservableObject {
         let alert = LiveStatusAlert.transition(from: lastElevators ?? previous, to: elevators)
         lastElevators = elevators
 
-        // A trip's end time can pass while the app is suspended, so the check
-        // happens on the next update rather than on a timer — the countdown on
-        // the activity has run out by then either way.
+        // Every update re-checks the end rule: untilRepaired can only end
+        // here (it needs fresh data), and a trip whose end passed while the
+        // app was suspended ends here too if the end timer had no chance.
         guard !LiveStatusRules.shouldEnd(mode: mode, state: state, now: Date()) else {
             // ActivityKit's end() cannot alert, and the transition that ends
             // an untilRepaired activity — "wieder in Betrieb" — is exactly the
@@ -98,7 +109,7 @@ final class LiveActivityController: ObservableObject {
             // before the activity goes away.
             if let alert {
                 await activity.update(
-                    content(for: state),
+                    content(for: state, mode: mode),
                     alertConfiguration: alertConfiguration(alert)
                 )
             }
@@ -107,16 +118,28 @@ final class LiveActivityController: ObservableObject {
         }
 
         await activity.update(
-            content(for: state),
+            content(for: state, mode: mode),
             alertConfiguration: alert.map { alertConfiguration($0) }
         )
+    }
+
+    // Ends the live status if its end rule already holds, without waiting for
+    // a refresh — the network can be slow or down, and a trip's end time does
+    // not depend on it. Judged on the state the activity shows.
+    func endIfDue(now: Date = Date()) async {
+        guard let activity, let mode else { return }
+        let state = activity.content.state
+        guard LiveStatusRules.shouldEnd(mode: mode, state: state, now: now) else { return }
+        await end(finalState: state)
     }
 
     // finalState nil = the user stopped it themselves; there is nothing
     // left to say, so it goes away immediately.
     func end(finalState: LiveStatusState? = nil) async {
-        guard let activity else { return }
-        let final = finalState.map { content(for: $0) }
+        guard let activity, let mode else { return }
+        // A trip's final content is stale from its end time on, so it reads
+        // "Live-Status beendet" for the moment it stays.
+        let final = finalState.map { content(for: $0, mode: mode) }
         await activity.end(
             final,
             // One that ended on its own ends *because* something happened
@@ -132,6 +155,8 @@ final class LiveActivityController: ObservableObject {
         self.activity = activity
         mode = activity.attributes.mode
         LiveStatusFlag.isRunning = true
+        LiveStatusFlag.endsAt = activity.attributes.mode.endsAt
+        scheduleEndTimer(for: activity.attributes.mode)
         stateObserver?.cancel()
         // The activity can also end without us: the button on the Lock Screen
         // (EndLiveStatusIntent), a swipe, or the system's own time limit.
@@ -145,20 +170,46 @@ final class LiveActivityController: ObservableObject {
         }
     }
 
+    // Also covers adoption after a cold start: an end time that passed while
+    // the app was not running fires at once.
+    private func scheduleEndTimer(for mode: LiveStatusMode) {
+        endTimer?.cancel()
+        guard let endsAt = mode.endsAt else {
+            endTimer = nil
+            return
+        }
+        endTimer = Task { [weak self] in
+            let delay = endsAt.timeIntervalSinceNow
+            if delay > 0 {
+                try? await Task.sleep(for: .seconds(delay))
+            }
+            guard !Task.isCancelled else { return }
+            await self?.endIfDue()
+        }
+    }
+
     private func clear() {
         activity = nil
         mode = nil
         lastElevators = nil
         stateObserver = nil
+        endTimer?.cancel()
+        endTimer = nil
         LiveStatusFlag.isRunning = false
+        LiveStatusFlag.endsAt = nil
     }
 
-    private func content(for state: LiveStatusState) -> ActivityContent<LiveStatusState> {
+    private func content(
+        for state: LiveStatusState,
+        mode: LiveStatusMode
+    ) -> ActivityContent<LiveStatusState> {
         ActivityContent(
             state: state,
-            // Two refresh cycles without an update and the activity says so
-            // itself, rather than presenting an old status as current.
-            staleDate: state.checkedAt.addingTimeInterval(RefreshInterval.liveStatusSeconds * 2),
+            // Two refresh cycles without an update, or a trip's end time —
+            // whichever comes first — and the system redraws the activity
+            // as outdated or ended (LiveStatusRules.staleDate), rather than
+            // presenting an old status as current.
+            staleDate: LiveStatusRules.staleDate(mode: mode, state: state),
             relevanceScore: Double(state.summary.relevanceScore)
         )
     }
@@ -197,6 +248,7 @@ final class LiveActivityController: ObservableObject {
     func adoptRunningActivity() {}
     func start(_ mode: LiveStatusMode, with elevators: [MonitoredElevator]) {}
     func refresh(with elevators: [MonitoredElevator], previous: [MonitoredElevator]? = nil) async {}
+    func endIfDue(now: Date = Date()) async {}
     func end(finalState: LiveStatusState? = nil) async {}
 }
 

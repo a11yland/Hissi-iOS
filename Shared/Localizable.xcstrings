@@ -446,6 +446,16 @@
         }
       }
     },
+    "Beendet" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ended"
+          }
+        }
+      }
+    },
     "Beendet den laufenden Live-Status." : {
       "localizations" : {
         "en" : {
@@ -1025,6 +1035,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Stop Live-Status"
+          }
+        }
+      }
+    },
+    "Live-Status beendet" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Live-Status ended"
           }
         }
       }

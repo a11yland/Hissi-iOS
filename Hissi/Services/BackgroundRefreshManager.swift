@@ -23,13 +23,18 @@ enum BackgroundRefreshManager {
     //
     // While the live status (Live Activity) runs the app asks sooner — the
     // activity is on the Lock Screen and every background run is a chance to
-    // update it.
+    // update it — and a trip asks for its end time if that comes sooner, the
+    // only way to remove the activity near its end without a push server.
     // Read from the App-Group flag, not from ActivityKit: this runs outside the
     // main actor, and a stale hint costs nothing but an early request.
     static func schedule() {
         let request = BGAppRefreshTaskRequest(identifier: taskIdentifier)
         request.earliestBeginDate = Date(
-            timeIntervalSinceNow: RefreshInterval.interval(liveStatusRunning: LiveStatusFlag.isRunning)
+            timeIntervalSinceNow: LiveStatusRules.backgroundRefreshDelay(
+                running: LiveStatusFlag.isRunning,
+                endsAt: LiveStatusFlag.endsAt,
+                now: Date()
+            )
         )
         do {
             try BGTaskScheduler.shared.submit(request)
@@ -43,6 +48,10 @@ enum BackgroundRefreshManager {
         schedule()
 
         let work = Task {
+            // Before any network: a trip that is over ends now, even if the
+            // fetch below is slow, fails or the task expires. (The shared
+            // controller adopts a running activity on first access.)
+            await LiveActivityController.shared.endIfDue()
             let elevators = RefreshFanOut.cachedFavorites()
             guard !elevators.isEmpty else {
                 task.setTaskCompleted(success: true)
