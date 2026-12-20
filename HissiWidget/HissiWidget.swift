@@ -20,9 +20,50 @@ extension ElevatorSummary.Verdict {
 }
 
 extension View {
-    // The palette's ground behind a Home Screen family.
+    // The palette's ground behind a Home Screen family — and the palette's
+    // dark half wherever that ground is not drawn (HissiWidgetGround).
     func hissiWidgetBackground() -> some View {
-        containerBackground(Color.hissiBackground, for: .widget)
+        modifier(HissiWidgetGround())
+    }
+}
+
+// StandBy (also iPhone Duo's night-stand view), HomeView and CarPlay remove
+// the container background and draw the tile on black; StandBy's night mode
+// then renders it vibrant, desaturated and tinted red by luminance. The
+// palette's light half is made for the cream ground — dark status text and
+// lilac on black would be unreadable — so without the ground, or outside full
+// colour, the content resolves the palette's dark half instead: the same pairs
+// the app draws on its deep purple ground (PaletteTests), light enough to keep
+// their brightness under the tint. On a tinted or clear Home Screen (accented)
+// the system replaces every colour with one per group anyway; there the
+// status sits in the accent group (hissiStatusAccent). Shape and word carry
+// the status either way.
+struct HissiWidgetGround: ViewModifier {
+    @Environment(\.showsWidgetContainerBackground) private var showsBackground
+    @Environment(\.widgetRenderingMode) private var renderingMode
+    @Environment(\.colorScheme) private var colorScheme
+
+    func body(content: Content) -> some View {
+        content
+            .environment(\.colorScheme, Self.scheme(
+                showsBackground: showsBackground,
+                fullColor: renderingMode == .fullColor,
+                system: colorScheme))
+            .containerBackground(Color.hissiBackground, for: .widget)
+    }
+
+    static func scheme(showsBackground: Bool, fullColor: Bool, system: ColorScheme) -> ColorScheme {
+        showsBackground && fullColor ? system : .dark
+    }
+}
+
+extension View {
+    // The status — symbol and word or count — is the tile's accent group in
+    // the accented rendering mode; station names, captions and the mark stay
+    // in the primary group. iOS and macOS tint both groups white, so this
+    // shows only where the system colours the groups apart.
+    func hissiStatusAccent() -> some View {
+        widgetAccentable()
     }
 }
 
@@ -54,6 +95,7 @@ struct WidgetAllClearView: View {
                     .foregroundStyle(ElevatorStatus.working.textColor)
             }
             .font(.subheadline.weight(.semibold))
+            .hissiStatusAccent()
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
@@ -64,7 +106,7 @@ private func statusLabel(_ working: Bool?) -> String {
 }
 
 private func statusText(_ text: String, _ status: ElevatorStatus) -> some View {
-    Text(text).foregroundStyle(status.textColor)
+    Text(text).foregroundStyle(status.textColor).hissiStatusAccent()
 }
 
 // MARK: - Fetching
@@ -220,9 +262,11 @@ struct HissiWidgetSmallView: View {
         Image(systemName: status.symbolName)
             .font(.title2)
             .foregroundStyle(status.symbolColor)
+            .hissiStatusAccent()
         Text(number)
             .font(.system(size: 32, weight: .bold, design: .rounded))
             .foregroundStyle(status.textColor)
+            .hissiStatusAccent()
         Text(caption)
             .font(.caption2)
             .foregroundStyle(Color.hissiTextSecondary)
@@ -289,10 +333,12 @@ struct HissiWidgetListView: View {
             Image(systemName: entry.summary.symbolName)
                 .font(.caption)
                 .foregroundStyle(status.symbolColor)
+                .hissiStatusAccent()
             Text(entry.summary.label)
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(status.textColor)
                 .lineLimit(1)
+                .hissiStatusAccent()
             Spacer()
         }
         .padding(.bottom, 2)
@@ -306,6 +352,7 @@ struct HissiWidgetListView: View {
             Image(systemName: status.symbolName)
                 .font(.caption)
                 .foregroundStyle(status.symbolColor)
+                .hissiStatusAccent()
             VStack(alignment: .leading, spacing: 0) {
                 Text(elevator.stationName)
                     .font(.caption)
@@ -518,6 +565,23 @@ struct HissiFavoritesWidget: Widget {
     LiftEntry(date: .now, elevators: previewElevators(showBroken: true))
     LiftEntry(date: .now, elevators: previewElevators(showBroken: false))
     LiftEntry(date: .now, elevators: [])
+}
+
+// Without the container background (StandBy, HomeView, CarPlay): the views on
+// black in the palette's dark half, as HissiWidgetGround resolves them there.
+// The widget preview canvas can't remove the background itself.
+#Preview("Small ohne Hintergrund") {
+    HissiWidgetSmallView(entry: LiftEntry(date: .now, elevators: previewElevators(showBroken: true)))
+        .frame(width: 170, height: 170)
+        .environment(\.colorScheme, .dark)
+        .background(.black)
+}
+
+#Preview("Medium ohne Hintergrund") {
+    HissiWidgetListView(entry: LiftEntry(date: .now, elevators: previewElevators(showBroken: true)), maxRows: 3)
+        .frame(width: 364, height: 170)
+        .environment(\.colorScheme, .dark)
+        .background(.black)
 }
 
 #Preview("Lock Screen circular", as: .accessoryCircular) {

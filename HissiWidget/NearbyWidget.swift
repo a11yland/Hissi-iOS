@@ -266,6 +266,7 @@ struct NearbyWidgetSmallView: View {
                         .foregroundStyle(station.status.textColor)
                 }
                 .font(.caption)
+                .hissiStatusAccent()
                 Text(distanceLabel(station.distanceMeters))
                     .font(.caption2)
                     .foregroundStyle(Color.hissiTextSecondary)
@@ -328,6 +329,7 @@ struct NearbyWidgetListView: View {
             Image(systemName: station.status.symbolName)
                 .font(.caption)
                 .foregroundStyle(station.status.symbolColor)
+                .hissiStatusAccent()
             Text(station.name)
                 .font(.caption.weight(.semibold))
                 .lineLimit(1)
@@ -336,6 +338,7 @@ struct NearbyWidgetListView: View {
                 .font(.caption2.weight(.medium))
                 .foregroundStyle(station.status.textColor)
                 .lineLimit(1)
+                .hissiStatusAccent()
             Text(distanceLabel(station.distanceMeters))
                 .font(.caption2)
                 .foregroundStyle(Color.hissiTextSecondary)
@@ -381,4 +384,13 @@ struct NearbyWidget: Widget {
     NearbyWidget()
 } timeline: {
     NearbyWidgetEntry(date: .now, state: .preview)
+}
+
+// Without the container background (StandBy, HomeView, CarPlay), see
+// HissiWidgetGround — the widget preview canvas can't remove it itself.
+#Preview("Nearby small ohne Hintergrund") {
+    NearbyWidgetEntryView(entry: NearbyWidgetEntry(date: .now, state: .preview))
+        .frame(width: 170, height: 170)
+        .environment(\.colorScheme, .dark)
+        .background(.black)
 }
