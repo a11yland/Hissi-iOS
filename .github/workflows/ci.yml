@@ -31,7 +31,10 @@ on:
 
 jobs:
   test:
-    runs-on: macos-latest
+    # Intel on purpose: GitHub's arm64 pool (macos-latest) runs out of capacity
+    # and cancels jobs after 15 minutes ("not acquired by Runner of type
+    # hosted"). Same macOS 26 image and Xcode; the tests don't depend on the CPU.
+    runs-on: macos-26-intel
     steps:
       - uses: actions/checkout@v7
       - name: Provide Secrets stub
