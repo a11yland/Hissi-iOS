@@ -15,6 +15,8 @@ struct RecentSearchChips: View {
             Text("Letzte Suchen")
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(Color.hissiTextSecondary)
+                // Section title: reachable through the VoiceOver rotor.
+                .accessibilityAddTraits(.isHeader)
 
             if recents.searches.isEmpty {
                 NoticeCard(text: "Deine letzten Suchbegriffe erscheinen hier.", systemImage: "clock.arrow.circlepath")

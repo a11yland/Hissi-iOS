@@ -123,61 +123,62 @@ struct WatchElevatorDetailView: View {
 
     var body: some View {
         let status = ElevatorStatus(isWorking: elevator.isWorking)
-        VStack(spacing: 6) {
-            Image(systemName: status.symbolName)
-                .font(.title3)
-                .foregroundStyle(status.watchSymbolColor)
-                .accessibilityHidden(true)
+        // Scrollable and without line limits: at the larger watch text sizes
+        // a page outgrows the screen, and a clipped disruption reason could
+        // not be read anywhere else. Inside the `.verticalPage` pager the
+        // page scrolls to its end before the crown moves on to the next one.
+        ScrollView {
+            VStack(spacing: 6) {
+                Image(systemName: status.symbolName)
+                    .font(.title3)
+                    .foregroundStyle(status.watchSymbolColor)
+                    .accessibilityHidden(true)
 
-            Text(elevator.stationName)
-                .font(.headline)
-                .multilineTextAlignment(.center)
-                .lineLimit(2)
-
-            if !elevator.elevatorDescription.isEmpty {
-                Text(elevator.elevatorDescription)
-                    .font(.caption2)
-                    .foregroundStyle(Color.watchTextSecondary)
+                Text(elevator.stationName)
+                    .font(.headline)
                     .multilineTextAlignment(.center)
-                    .lineLimit(2)
-            }
 
-            Text(statusLabel(elevator.isWorking))
-                .font(.caption)
-                .fontWeight(.medium)
-                .foregroundStyle(status.watchTextColor)
-
-            if let stateExplanation = elevator.stateExplanation, !stateExplanation.isEmpty {
-                Text(stateExplanation)
-                    .font(.caption2)
-                    .foregroundStyle(Color.watchTextSecondary)
-                    .multilineTextAlignment(.center)
-                    .lineLimit(3)
-            }
-
-            Text(elevator.lastUpdatedLabel)
-                .font(.caption2)
-                .foregroundStyle(Color.watchTextSecondary)
-
-            if elevator.isDataStale {
-                Label("Evtl. veraltet", systemImage: "exclamationmark.triangle.fill")
-                    .font(.caption2)
-                    .foregroundStyle(Color.watchStatusAmber)
-            }
-
-            if !elevator.sourceName.isEmpty || !elevator.organizationName.isEmpty {
-                VStack(spacing: 1) {
-                    if !elevator.sourceName.isEmpty { Text(elevator.sourceName) }
-                    if !elevator.organizationName.isEmpty { Text(elevator.organizationName) }
+                if !elevator.elevatorDescription.isEmpty {
+                    Text(elevator.elevatorDescription)
+                        .font(.caption2)
+                        .foregroundStyle(Color.watchTextSecondary)
+                        .multilineTextAlignment(.center)
                 }
-                .font(.caption2)
-                .foregroundStyle(Color.watchTextSecondary)
-                .multilineTextAlignment(.center)
-                .lineLimit(2)
-            }
 
+                Text(statusLabel(elevator.isWorking))
+                    .font(.caption)
+                    .fontWeight(.medium)
+                    .foregroundStyle(status.watchTextColor)
+
+                if let stateExplanation = elevator.stateExplanation, !stateExplanation.isEmpty {
+                    Text(stateExplanation)
+                        .font(.caption2)
+                        .foregroundStyle(Color.watchTextSecondary)
+                        .multilineTextAlignment(.center)
+                }
+
+                Text(elevator.lastUpdatedLabel)
+                    .font(.caption2)
+                    .foregroundStyle(Color.watchTextSecondary)
+
+                if elevator.isDataStale {
+                    Label("Evtl. veraltet", systemImage: "exclamationmark.triangle.fill")
+                        .font(.caption2)
+                        .foregroundStyle(Color.watchStatusAmber)
+                }
+
+                if !elevator.sourceName.isEmpty || !elevator.organizationName.isEmpty {
+                    VStack(spacing: 1) {
+                        if !elevator.sourceName.isEmpty { Text(elevator.sourceName) }
+                        if !elevator.organizationName.isEmpty { Text(elevator.organizationName) }
+                    }
+                    .font(.caption2)
+                    .foregroundStyle(Color.watchTextSecondary)
+                    .multilineTextAlignment(.center)
+                }
+            }
+            .padding(.horizontal, 8)
         }
-        .padding(.horizontal, 8)
     }
 }
 

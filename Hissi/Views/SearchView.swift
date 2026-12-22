@@ -35,6 +35,10 @@ struct SearchResultsList: View {
                                 .font(.title3.bold())
                                 .foregroundStyle(.primary)
                                 .textCase(nil)
+                                // Explicit rather than left to the List's
+                                // section header: the rotor's "Headings"
+                                // must reach regions and stations.
+                                .accessibilityAddTraits(.isHeader)
                         }
                     }
                     ForEach(regionGroup.stations) { group in
@@ -135,6 +139,7 @@ private struct StationHeader: View {
         // The badge glyphs ("U"/"S"/"R") are unspeakable on their own; spell
         // the networks out for VoiceOver and Voice Control instead.
         .accessibilityLabel(accessibleLabel)
+        .accessibilityAddTraits(.isHeader)
     }
 
     private var accessibleLabel: String {
