@@ -10,14 +10,46 @@ import SwiftUI
 struct AboutSheet: View {
     @Environment(\.dismiss) private var dismiss
 
+    private var shortVersion: String? {
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
+    }
+
+    private var build: String? {
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String
+    }
+
     private var version: String {
-        let short = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
-        let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? ""
+        let short = shortVersion ?? "", build = build ?? ""
         return build.isEmpty ? short : "\(short) (\(build))"
     }
 
     // The language the app runs in, for links to localized pages.
     private var language: String? { Bundle.main.preferredLocalizations.first }
+
+    // Prefilled into the barrier report: the device category and model
+    // ("iPhone (iPhone17,3)", which tells the display size), never the
+    // device's name. Like Android's manufacturer and model.
+    private var appInfo: String {
+        let device = UIDevice.current
+        return FeedbackLinks.appInfo(
+            version: shortVersion,
+            build: build,
+            model: Self.modelIdentifier.map { "\(device.model) (\($0))" } ?? device.model,
+            osName: device.systemName,
+            osVersion: device.systemVersion
+        )
+    }
+
+    // The hardware model ("iPhone17,3"); the simulator reports its CPU
+    // architecture instead, so it names the simulated model from the
+    // environment. Nil when neither looks like a model.
+    private static let modelIdentifier: String? = {
+        if let simulated = ProcessInfo.processInfo.environment["SIMULATOR_MODEL_IDENTIFIER"] { return simulated }
+        var info = utsname()
+        uname(&info)
+        let machine = withUnsafeBytes(of: &info.machine) { String(decoding: $0.prefix { $0 != 0 }, as: UTF8.self) }
+        return machine.contains(",") ? machine : nil
+    }()
 
     var body: some View {
         NavigationStack {
@@ -38,14 +70,16 @@ struct AboutSheet: View {
 
                 // Right below the features, not at the bottom: the people a
                 // barrier hits hardest are the ones who must find this. The
-                // GitHub form comes with the a11y and iOS labels set; the
-                // support page carries the e-mail address for everyone
-                // without a GitHub account (a11yland/Hissi#10).
+                // GitHub issue form, in the app's language, sets the a11y
+                // label for everyone (maintainers add iOS) and comes with app,
+                // device and system filled in; the support page carries the
+                // e-mail address for everyone without a GitHub account
+                // (a11yland/Hissi#10).
                 Section("Feedback") {
                     Text("Etwas funktioniert nicht oder ist für dich nicht barrierefrei? Melde es auf GitHub (Konto nötig) oder schreib eine E-Mail – die Adresse steht auf der Support-Seite.")
                         .font(.subheadline)
                         .foregroundStyle(Color.hissiTextSecondary)
-                    LinkRow(title: "Barriere melden", destination: FeedbackLinks.reportBarrier)
+                    LinkRow(title: "Barriere melden", destination: FeedbackLinks.reportBarrier(language: language, appInfo: appInfo))
                     LinkRow(title: "Support und Kontakt", destination: FeedbackLinks.support(language: language))
                 }
                 .hissiRows()
