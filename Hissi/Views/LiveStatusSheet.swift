@@ -11,7 +11,8 @@ import SwiftUI
 // sheet stays up after a start so the switch to "läuft" is seen, not guessed.
 //
 // Sized to its content: one card, no list — the sheet is as tall as the
-// card plus its title row, measured, so it never shows an empty half.
+// card plus its title row, measured, so it never shows an empty half; past
+// the screen's height the card scrolls.
 struct LiveStatusSheet: View {
     @ObservedObject var service: ElevatorMonitorService
     @ObservedObject var liveStatus: LiveActivityController
@@ -25,37 +26,49 @@ struct LiveStatusSheet: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            HStack {
-                Text("Live-Status")
-                    .font(.headline)
-                    .accessibilityAddTraits(.isHeader)
-                Spacer()
-                Button("Fertig") { dismiss() }
+        // Scrollable: the one detent is the measured content height, which
+        // the system caps at the screen — at the largest text sizes the card
+        // outgrows it, and the start buttons at the bottom must stay reachable.
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                HStack {
+                    Text("Live-Status")
+                        .font(.headline)
+                        .accessibilityAddTraits(.isHeader)
+                    Spacer()
+                    Button {
+                        dismiss()
+                    } label: {
+                        Text("Fertig")
+                            .font(.body.weight(.semibold))
+                            // 44 pt hit area (WCAG 2.5.5, AAA) around the
+                            // text button.
+                            .frame(minWidth: 44, minHeight: 44)
+                            .contentShape(Rectangle())
+                    }
                     .accessibilityIdentifier("doneButton")
-                    .font(.body.weight(.semibold))
-            }
-            VStack(alignment: .leading, spacing: 8) {
-                if let mode = liveStatus.mode {
-                    running(mode)
-                } else {
-                    idle
                 }
+                VStack(alignment: .leading, spacing: 8) {
+                    if let mode = liveStatus.mode {
+                        running(mode)
+                    } else {
+                        idle
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(16)
+                .background(Color.hissiSurface, in: RoundedRectangle(cornerRadius: 12))
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(16)
-            .background(Color.hissiSurface, in: RoundedRectangle(cornerRadius: 12))
+            .padding(.horizontal, 16)
+            // Room for the drag indicator above (the 44 pt done button adds
+            // its own 11 pt above the title), the home indicator below.
+            .padding(.top, 13)
+            .padding(.bottom, 16)
+            // Inside the scroll view the content takes its ideal height, so
+            // the measurement is the full card, never a truncated one.
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
         }
-        .padding(.horizontal, 16)
-        // Room for the drag indicator above, the home indicator below.
-        .padding(.top, 24)
-        .padding(.bottom, 16)
-        // Measured at its ideal height, not at the sheet's current one —
-        // otherwise the text wraps to whatever the first detent allows and
-        // the measurement just confirms the truncation.
-        .fixedSize(horizontal: false, vertical: true)
-        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .scrollBounceBehavior(.basedOnSize)
         .presentationDetents([.height(contentHeight)])
         .presentationDragIndicator(.visible)
         .presentationBackground(Color.hissiBackground)
@@ -109,23 +122,39 @@ struct LiveStatusSheet: View {
     // MARK: - Running
 
     private func running(_ mode: LiveStatusMode) -> some View {
-        HStack(alignment: .top, spacing: 12) {
-            VStack(alignment: .leading, spacing: 2) {
-                Label("Live-Status läuft", systemImage: "bell.badge.fill")
-                    .font(.subheadline.weight(.semibold))
-                    .accessibilityIdentifier("liveStatusRunning")
-                Text(endLabel(mode))
-                    .font(.footnote)
-                    .foregroundStyle(Color.hissiTextSecondary)
+        // Side by side while it fits; at the larger accessibility text sizes
+        // the end button moves below the text instead of squeezing it.
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .top, spacing: 12) {
+                runningText(mode)
+                Spacer(minLength: 0)
+                endButton
             }
-            Spacer(minLength: 0)
-            Button("Beenden") {
-                Task { await liveStatus.end() }
+            VStack(alignment: .leading, spacing: 12) {
+                runningText(mode)
+                endButton
             }
-            .buttonStyle(.bordered)
-            .controlSize(.large)
-            .accessibilityIdentifier("liveStatusEnd")
         }
+    }
+
+    private func runningText(_ mode: LiveStatusMode) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Label("Live-Status läuft", systemImage: "bell.badge.fill")
+                .font(.subheadline.weight(.semibold))
+                .accessibilityIdentifier("liveStatusRunning")
+            Text(endLabel(mode))
+                .font(.footnote)
+                .foregroundStyle(Color.hissiTextSecondary)
+        }
+    }
+
+    private var endButton: some View {
+        Button("Beenden") {
+            Task { await liveStatus.end() }
+        }
+        .buttonStyle(.bordered)
+        .controlSize(.large)
+        .accessibilityIdentifier("liveStatusEnd")
     }
 
     private func endLabel(_ mode: LiveStatusMode) -> String {

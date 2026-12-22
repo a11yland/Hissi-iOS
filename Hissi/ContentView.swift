@@ -432,13 +432,19 @@ private struct SearchableContent: View {
         VStack(alignment: .leading, spacing: 8) {
             Label("Favoriten zurückgesetzt", systemImage: "info.circle")
                 .font(.subheadline.weight(.semibold))
+                .accessibilityAddTraits(.isHeader)
             Text("Die App nutzt jetzt eine neue Datenquelle. Deine bisherigen Favoriten ließen sich nicht übernehmen und wurden entfernt – bitte füge deine Aufzüge über die Suche neu hinzu.")
                 .font(.footnote)
                 .foregroundStyle(Color.hissiTextSecondary)
-            Button("Verstanden") {
+            Button {
                 service.dismissLegacyRemovalNotice()
+            } label: {
+                Text("Verstanden")
+                    .font(.footnote.weight(.semibold))
+                    // 44 pt hit area (WCAG 2.5.5, AAA) around the text link.
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
             }
-            .font(.footnote.weight(.semibold))
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
