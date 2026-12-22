@@ -21,6 +21,10 @@ class ElevatorMonitorService: ObservableObject {
         let message: String
         // Carries a failed refresh — the view adds the error haptic.
         var isError = false
+        // Answers the user's own action (a favorite toggle): spoken at high
+        // priority, so the focused element's new label or the row that takes
+        // a removed row's place doesn't cut it off.
+        var isHighPriority = false
     }
 
     // The fixed line under the headline while favorites couldn't be
@@ -174,8 +178,15 @@ class ElevatorMonitorService: ObservableObject {
         elevators.contains { $0.id == id }
     }
 
+    // Every toggle — list swipe, search star, detail toolbar — is confirmed
+    // to VoiceOver (FavoriteFeedback; WCAG 4.1.3).
     func toggleFavorite(_ elevator: MonitoredElevator) {
-        if isFavorite(elevator.id) {
+        let adding = !isFavorite(elevator.id)
+        announcement = Announcement(
+            message: FavoriteFeedback.message(for: elevator, added: adding),
+            isHighPriority: true
+        )
+        if !adding {
             FavoritesStore.remove(elevator.id)
             elevators.removeAll { $0.id == elevator.id }
         } else {

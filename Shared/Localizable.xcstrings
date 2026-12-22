@@ -17,6 +17,16 @@
         }
       }
     },
+    "%@ aus Favoriten entfernt" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ removed from favorites"
+          }
+        }
+      }
+    },
     "%@ prüfen" : {
       "localizations" : {
         "en" : {
@@ -33,6 +43,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@ and %2$lld more"
+          }
+        }
+      }
+    },
+    "%@ zu Favoriten hinzugefügt" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ added to favorites"
           }
         }
       }
@@ -1255,6 +1275,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Move down"
+          }
+        }
+      }
+    },
+    "Nicht aktualisiert" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not updated"
+          }
+        }
+      }
+    },
+    "nicht aktualisiert" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "not updated"
           }
         }
       }
