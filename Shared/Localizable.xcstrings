@@ -850,9 +850,6 @@
         }
       }
     },
-    "Hissi" : {
-      "shouldTranslate" : false
-    },
     "Hissi braucht kein Konto und sammelt keine Daten. Favoriten liegen auf deinem Gerät und in deiner iCloud, dein Standort verlässt das Gerät nicht." : {
       "localizations" : {
         "en" : {
@@ -872,9 +869,6 @@
           }
         }
       }
-    },
-    "Hissi: %@" : {
-      "shouldTranslate" : false
     },
     "Höhere Kontraste, mehr Platz für große Schrift und keine Kamerafahrt bei reduzierter Bewegung." : {
       "localizations" : {

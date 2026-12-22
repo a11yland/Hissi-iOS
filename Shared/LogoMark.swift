@@ -13,8 +13,9 @@ import SwiftUI
 // tint — the mark then survives by shape.
 //
 // In Shared/ because the watch widget extension draws it on the face and the
-// iOS widget extension draws it for the watch presentation of the Live
-// Activity (rendered on the phone, mirrored to the wrist).
+// iOS widget extension draws it on the Home Screen, the Lock Screen and the
+// watch presentation of the Live Activity (rendered on the phone, mirrored to
+// the wrist).
 struct LogoMark: View {
     #if os(watchOS)
     private static let frame  = Color(red: 251/255, green: 243/255, blue: 228/255)
@@ -24,16 +25,33 @@ struct LogoMark: View {
     private static let accent = Color.hissiMarkAccent
     #endif
 
+    // The iPhone Lock Screen renders accessory widgets in vibrant mode, which
+    // maps colour to luminance: the light ground's lilac frame would come out
+    // faint next to the green. There the mark is one ink in the foreground
+    // style, like the words beside it, and survives by shape alone.
+    var monochrome = false
+
     var body: some View {
-        ZStack {
-            LogoPart.frame.fill(Self.frame)
-            LogoPart.chevrons.fill(Self.accent)
-            LogoPart.dot.fill(Self.accent)
+        Group {
+            if monochrome {
+                ZStack {
+                    LogoPart.frame
+                    LogoPart.chevrons
+                    LogoPart.dot
+                }
+            } else {
+                ZStack {
+                    LogoPart.frame.fill(Self.frame)
+                    LogoPart.chevrons.fill(Self.accent)
+                    LogoPart.dot.fill(Self.accent)
+                }
+            }
         }
         .aspectRatio(LogoPart.bounds.width / LogoPart.bounds.height, contentMode: .fit)
     }
 
-    // For accessoryInline, which takes an Image and nothing else. The system
+    // For accessoryInline (iPhone Lock Screen and watch face), which takes one
+    // Image next to its text and nothing else. The system
     // renders inline images as monochrome templates, so only the shape
     // survives there — colour is not on offer in that family.
     // UIKit-only (the SwiftPM test package compiles Shared/ on macOS).

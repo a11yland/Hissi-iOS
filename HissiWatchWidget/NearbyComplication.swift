@@ -24,12 +24,13 @@ struct NearbyProvider: TimelineProvider {
 
 struct NearbyComplicationView: View {
     @Environment(\.widgetFamily) private var family
+    @Environment(\.displayScale) private var displayScale
     let entry: NearbyEntry
 
-    // Every family carries the app's identity somewhere (FR16): the face
-    // gives a launcher no context. The wide families spell the name out, the
-    // small ones show the icon's mark — a bare location glyph could be any
-    // app's. VoiceOver names the subject instead of the brand.
+    // Every family carries the app's identity (FR16): the face gives a
+    // launcher no context, and a bare location glyph could be any app's. So
+    // every family shows the icon's mark, never the name; VoiceOver names the
+    // subject instead of the brand.
     private var spokenLabel: String { String(localized: "Lifte in der Nähe") }
 
     var body: some View {
@@ -59,7 +60,13 @@ struct NearbyComplicationView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
 
             case .accessoryInline:
-                Label(spokenLabel, systemImage: "location.fill")
+                // The family takes one image next to its text: the mark as a
+                // monochrome template, like the status complication's inline.
+                Label {
+                    Text(spokenLabel)
+                } icon: {
+                    LogoMark.image(pointSize: 18, scale: displayScale)
+                }
 
             default:
                 ZStack {
@@ -103,6 +110,12 @@ struct NearbyComplication: Widget {
 }
 
 #Preview("Nearby rectangular", as: .accessoryRectangular) {
+    NearbyComplication()
+} timeline: {
+    NearbyEntry(date: .now)
+}
+
+#Preview("Nearby inline", as: .accessoryInline) {
     NearbyComplication()
 } timeline: {
     NearbyEntry(date: .now)

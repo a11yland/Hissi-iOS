@@ -125,16 +125,11 @@ nonisolated struct ElevatorSummary: Equatable {
         }
     }
 
-    // Surfaces that are otherwise anonymous — accessoryInline sits bare on the
-    // Lock Screen / watch face, accessoryCircular spends its space on the
-    // status shape — have to carry the app name themselves (FR16).
-    var identifiedLabel: String { String(localized: "Hissi: \(label)") }
-    var identifiedShortLabel: String { String(localized: "Hissi: \(shortLabel)") }
-
-    // What VoiceOver says on the watch face, where nothing around a
-    // complication names the app and the system doesn't either: the sentence
-    // names the subject ("Lifte") instead of the brand, so it stands on its
-    // own without a "Hissi:" prefix.
+    // What VoiceOver says on every glanceable surface (Lock Screen, watch
+    // face, Smart Stack, Live Activity). Nothing there names the app — the
+    // logo is the visual identity, and the system doesn't announce the app
+    // either — so the sentence names the subject ("Lifte") instead of the
+    // brand and stands on its own; it never says "Hissi" (FR16).
     var spokenLabel: String {
         switch verdict {
         case .noFavorites:
