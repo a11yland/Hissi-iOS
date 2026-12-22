@@ -176,30 +176,33 @@ from the refresh cadence. Strings shown in German (source language); English
 via the string catalog.
 
 ```
-circular: symbol on the accessory      rectangular: symbol + name, status,
+circular: symbol on the accessory      rectangular: logo, symbol + status,
 background (watch adds a status ring)  affected station
 
     ╭ ─ ─ ─ ╮                          ┌──────────────────────┐
-   ╱         ╲                         │ ! Hissi   (status colour)
-  │  ✓ ! ? ☆  │                        │ 2 außer Betrieb
-   ╲         ╱                         │ S+U Pankow
+   ╱         ╲                         │ ◫  ! 2 außer Betrieb
+  │  ✓ ! ? ◫  │                        │    S+U Pankow
+   ╲         ╱                         │
     ╰ ─ ─ ─ ╯                          └──────────────────────┘
 
-inline: plain text, system-monochrome  corner (watch only): status word,
-                                       curved "Hissi" as identity
-Hissi: OK | 2 defekt | ?
-                                         ╭─ Hissi ─
+inline: logo + text, system-monochrome corner (watch only): status word,
+                                       curved gauge in the status colour
+◫ OK | 2 defekt | ?
+                                         ╭─ ▓▓▓░░ ─
                                          │  OK | DEFEKT | ?   (status colour)
+
+◫ = the logo mark (circular: only without favorites)
 ```
 
 iOS supports circular, rectangular and inline on the Lock Screen; the watch
 adds corner and reuses rectangular as its Smart Stack face. Condensation rule:
 rectangular and inline carry the broken **count**, circular and corner only the
-verdict. App identity: rectangular/inline show the name inline, corner in its
-curved widget label; the circular's space is reserved for the status shape —
-there VoiceOver announces "Hissi: …" instead. VoiceOver always gets the full
-sentence, as one element per widget, never symbol/number/caption as separate
-stops.
+verdict. App identity is the logo, never the name: rectangular and inline show
+it next to the status; circular and corner spend their space on the status and
+show the logo alone when there are no favorites. VoiceOver always gets the full
+sentence (`spokenLabel`, "2 Lifte außer Betrieb"), which names the subject and
+never "Hissi", as one element per widget, never symbol/number/caption as
+separate stops.
 
 ### Live Activity — the „Live-Status"
 

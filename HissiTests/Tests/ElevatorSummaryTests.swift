@@ -89,11 +89,31 @@ import Testing
         #expect(symbols.count == 4)
     }
 
-    // The anonymous families (inline, circular) carry the app name themselves.
-    @Test func identifiedLabelsNameTheApp() {
-        let summary = ElevatorSummary([elevator("A", false)])
-        #expect(summary.identifiedLabel == "Hissi: 1 außer Betrieb")
-        #expect(summary.identifiedShortLabel == "Hissi: 1 defekt")
+    // The logo is the identity on every glanceable surface (FR16): no label,
+    // visible or spoken, names the app.
+    @Test func noLabelNamesTheApp() {
+        let summaries = [
+            ElevatorSummary([]),
+            ElevatorSummary([elevator("A", false)]),
+            ElevatorSummary([elevator("A", nil)]),
+            ElevatorSummary([elevator("A", true)]),
+            ElevatorSummary(verdict: .awaitingSync, brokenCount: 0, unknownCount: 0, total: 0, affectedStations: []),
+        ]
+        for summary in summaries {
+            for text in [summary.label, summary.shortLabel, summary.minimalLabel, summary.spokenLabel] {
+                #expect(!text.contains("Hissi"), "\(summary.verdict): \(text)")
+            }
+        }
+    }
+
+    // FR16a: without favorites the Lock Screen and the watch face show
+    // "Keine Favoriten" next to the logo, VoiceOver says what is missing.
+    @Test func noFavoritesLabels() {
+        let summary = ElevatorSummary([])
+        #expect(summary.label == "Keine Favoriten")
+        #expect(summary.shortLabel == "Keine Favoriten")
+        #expect(summary.spokenLabel == "Keine Lift-Favoriten")
+        #expect(summary.detailLine == nil)
     }
 
     // The watch face speaks the subject, not the brand, and inflects it.

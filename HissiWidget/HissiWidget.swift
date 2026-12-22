@@ -394,6 +394,14 @@ struct HissiWidgetListView: View {
 // in words, never in colour, and skip the app's status palette entirely. They
 // show the same aggregate verdict as the watch complications (FR13); the
 // per-elevator list stays with the Home Screen families and the app.
+//
+// Identity is the logo, never the name (FR16): the mark next to the status in
+// rectangular and inline; circular spends its space on the status shape. The
+// mark is drawn in one ink (LogoMark(monochrome:)) — vibrant mode would turn
+// the palette's lilac and green into two unrelated greys. VoiceOver speaks
+// `spokenLabel`, which names the subject ("2 Lifte außer Betrieb"), not the
+// app. Without favorites (FR16a) the logo stands alone (circular) or next to
+// "Keine Favoriten" (rectangular, inline), read as "Keine Lift-Favoriten".
 
 struct HissiAccessoryCircularView: View {
     let entry: LiftEntry
@@ -401,14 +409,17 @@ struct HissiAccessoryCircularView: View {
     var body: some View {
         ZStack {
             AccessoryWidgetBackground()
-            Image(systemName: entry.summary.symbolName)
-                .font(.system(size: 20, weight: .semibold))
+            if entry.summary.verdict == .noFavorites {
+                LogoMark(monochrome: true)
+                    .padding(13)
+            } else {
+                Image(systemName: entry.summary.symbolName)
+                    .font(.system(size: 20, weight: .semibold))
+            }
         }
         .containerBackground(.clear, for: .widget)
         .accessibilityElement(children: .ignore)
-        // Visually anonymous by design — the little space there is goes to the
-        // status shape, so the app name has to come from the label (FR16).
-        .accessibilityLabel(entry.summary.identifiedLabel)
+        .accessibilityLabel(entry.summary.spokenLabel)
     }
 }
 
@@ -416,31 +427,39 @@ struct HissiAccessoryRectangularView: View {
     let entry: LiftEntry
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 1) {
-            HStack(spacing: 4) {
-                Image(systemName: entry.summary.symbolName)
-                    .font(.caption2)
-                Text("Hissi")
-                    .font(.headline)
-            }
-            Text(entry.summary.label)
-                .font(.caption)
-                .lineLimit(1)
-            // Three lines is what the family fits, so the third one names the
-            // station actually affected — an all-clear needs no elaboration.
-            if let detail = entry.summary.detailLine {
-                Text(detail)
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
+        HStack(spacing: 6) {
+            LogoMark(monochrome: true)
+                .frame(height: 30)
+            VStack(alignment: .leading, spacing: 1) {
+                if entry.summary.verdict == .noFavorites {
+                    Text(entry.summary.label)
+                        .font(.headline)
+                        .lineLimit(2)
+                } else {
+                    HStack(spacing: 4) {
+                        Image(systemName: entry.summary.symbolName)
+                            .font(.caption)
+                        Text(entry.summary.label)
+                            .font(.headline)
+                            .lineLimit(1)
+                    }
+                    // The lines the family has left name the station actually
+                    // affected — an all-clear needs no elaboration.
+                    if let detail = entry.summary.detailLine {
+                        Text(detail)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(2)
+                    }
+                }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .containerBackground(.clear, for: .widget)
-        // One element, one sentence — not name/status/station as three stops.
+        // One element, one sentence — not logo/status/station as three stops.
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(
-            [entry.summary.identifiedLabel, entry.summary.detailLine]
+            [entry.summary.spokenLabel, entry.summary.detailLine]
                 .compactMap { $0 }
                 .joined(separator: ", ")
         )
@@ -449,12 +468,22 @@ struct HissiAccessoryRectangularView: View {
 
 struct HissiAccessoryInlineView: View {
     let entry: LiftEntry
+    @Environment(\.displayScale) private var displayScale
 
-    // One line next to the Lock Screen clock — the shortest form, and it has to
-    // name the app itself since nothing around it does.
+    // One line next to the Lock Screen clock: the family takes one image and
+    // text, so the mark comes in as a template image (only its shape survives)
+    // before the shortest form of the verdict — "Keine Favoriten" without any.
     var body: some View {
-        Text(entry.summary.identifiedShortLabel)
-            .containerBackground(.clear, for: .widget)
+        Label {
+            Text(entry.summary.shortLabel)
+        } icon: {
+            LogoMark.image(pointSize: 16, scale: displayScale)
+        }
+        .containerBackground(.clear, for: .widget)
+        // The short text is for the line's width; VoiceOver gets the full
+        // sentence — "?" would be read out as a question mark.
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(entry.summary.spokenLabel)
     }
 }
 
@@ -581,6 +610,7 @@ struct HissiFavoritesWidget: Widget {
 } timeline: {
     LiftEntry(date: .now, elevators: previewElevators(showBroken: false))
     LiftEntry(date: .now, elevators: previewElevators(showBroken: true))
+    LiftEntry(date: .now, elevators: [])
 }
 
 #Preview("Lock Screen rectangular", as: .accessoryRectangular) {
@@ -588,10 +618,12 @@ struct HissiFavoritesWidget: Widget {
 } timeline: {
     LiftEntry(date: .now, elevators: previewElevators(showBroken: true))
     LiftEntry(date: .now, elevators: previewElevators(showBroken: false))
+    LiftEntry(date: .now, elevators: [])
 }
 
 #Preview("Lock Screen inline", as: .accessoryInline) {
     HissiWidget()
 } timeline: {
     LiftEntry(date: .now, elevators: previewElevators(showBroken: true))
+    LiftEntry(date: .now, elevators: [])
 }

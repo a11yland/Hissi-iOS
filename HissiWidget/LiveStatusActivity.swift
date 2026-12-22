@@ -129,7 +129,7 @@ struct LiveStatusLockScreenView: View {
         .accessibilityElement(children: .ignore)
         // The marker belongs to the status sentence: an outdated or ended
         // status is never read out as current.
-        .accessibilityLabel(phase.spoken(state.summary.identifiedLabel))
+        .accessibilityLabel(phase.spoken(state.summary.spokenLabel))
     }
 
     // The countdown ticks on its own, without an update — which is what keeps
@@ -361,7 +361,7 @@ struct LiveStatusActivity: Widget {
                         Image(systemName: context.state.summary.symbolName)
                     }
                     .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(phase.spoken(context.state.summary.identifiedLabel))
+                    .accessibilityLabel(phase.spoken(context.state.summary.spokenLabel))
                 }
                 DynamicIslandExpandedRegion(.trailing) {
                     if let endsAt = context.attributes.mode.endsAt {
@@ -422,7 +422,7 @@ struct LiveStatusActivity: Widget {
                 }
             } compactLeading: {
                 Image(systemName: context.state.summary.symbolName)
-                    .accessibilityLabel(phase.spoken(context.state.summary.identifiedLabel))
+                    .accessibilityLabel(phase.spoken(context.state.summary.spokenLabel))
             } compactTrailing: {
                 if #available(iOS 27.0, *) {
                     LiveStatusCompactTrailingView(summary: context.state.summary, phase: phase)
@@ -433,7 +433,7 @@ struct LiveStatusActivity: Widget {
                 // One symbol's worth of room: an outdated or ended status
                 // gives way to the marker rather than standing as current.
                 Image(systemName: phase.markerSymbol ?? context.state.summary.symbolName)
-                    .accessibilityLabel(phase.spoken(context.state.summary.identifiedShortLabel))
+                    .accessibilityLabel(phase.spoken(context.state.summary.spokenLabel))
             }
         }
     }
