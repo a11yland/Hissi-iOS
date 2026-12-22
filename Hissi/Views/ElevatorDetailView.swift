@@ -73,6 +73,14 @@ struct ElevatorDetailView: View {
     @State private var camera: MapCameraPosition
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    // Portrait snippet height: grows with the pills' text style so they keep
+    // clear of each other, capped where the pills leave the map anyway.
+    @ScaledMetric(relativeTo: .footnote) private var snippetHeight: CGFloat = 160
+    private static let maxSnippetHeight: CGFloat = 240
+
+    // At accessibility sizes the two pills would cover the snippet (or each
+    // other), so their actions leave the map and become rows below it.
+    private var mapActionsAsRows: Bool { dynamicTypeSize.isAccessibilitySize }
 
     // Roughly 600 m across — enough to recognise the street the elevator is
     // on. Widening beyond `maxFitMeters` would trade that context for a dot.
@@ -120,6 +128,9 @@ struct ElevatorDetailView: View {
                                 .listRowSeparator(.hidden)
                         }
                         fieldsSection
+                        if mapActionsAsRows {
+                            mapActionsSection(coordinate)
+                        }
                         bottomSentinel
                     }
                     .hissiList()
@@ -150,6 +161,9 @@ struct ElevatorDetailView: View {
                     fieldsSection
                     if let coordinate = elevator.coordinate {
                         mapRow(coordinate)
+                        if mapActionsAsRows {
+                            mapActionsSection(coordinate)
+                        }
                     }
                     if let scene = lookAroundScene {
                         lookAroundRow(scene)
@@ -293,11 +307,12 @@ struct ElevatorDetailView: View {
         .accessibilityHidden(true)
     }
 
-    // Portrait: a fixed-height snippet as its own list row.
+    // Portrait: the snippet as its own list row, its height scaled with the
+    // text size (see snippetHeight).
     private func mapRow(_ coordinate: CLLocationCoordinate2D) -> some View {
         Section {
             mapButton(coordinate)
-                .frame(height: 160)
+                .frame(height: min(snippetHeight, Self.maxSnippetHeight))
                 .listRowInsets(EdgeInsets())
         }
         .hissiRows()
@@ -318,12 +333,50 @@ struct ElevatorDetailView: View {
         // Voice Control: what is visible on the snippet is the pill's text,
         // so saying it has to hit this button.
         .accessibilityInputLabels(["In Karten öffnen", "Karte"])
+        // At accessibility sizes the "In Karten öffnen" row below does the
+        // same — one VoiceOver/Voice Control stop instead of two.
+        .accessibilityHidden(mapActionsAsRows)
         // Layered over the map button, not inside its label: a button nested
         // in another button's label leaves neither reliably tappable. Top
         // leading is the one free corner — the open-in-Maps pill holds the
         // bottom trailing one, and at 160 pt both would collide on a narrow
         // iPhone.
-        .overlay(alignment: .topLeading) { locationAffordance }
+        .overlay(alignment: .topLeading) {
+            if !mapActionsAsRows { locationAffordance }
+        }
+    }
+
+    // Accessibility sizes: the pills' actions as full-width rows below the
+    // map (portrait) or below the fields (landscape) — same actions, same
+    // words, room for the text to wrap.
+    private func mapActionsSection(_ coordinate: CLLocationCoordinate2D) -> some View {
+        Section {
+            Button {
+                openInMaps(coordinate)
+            } label: {
+                Label("In Karten öffnen", systemImage: "map.fill")
+            }
+            if !location.isAuthorized {
+                switch location.state {
+                case .idle:
+                    Button {
+                        location.locate()
+                    } label: {
+                        Label("Meinen Standort anzeigen", systemImage: "location")
+                    }
+                case .locating:
+                    HStack(spacing: 8) {
+                        ProgressView()
+                        Text("Standort wird ermittelt …")
+                            .foregroundStyle(Color.hissiTextSecondary)
+                    }
+                    .accessibilityElement(children: .combine)
+                default:
+                    EmptyView()
+                }
+            }
+        }
+        .hissiRows()
     }
 
     // Priming affordance for the location prompt. The system dialog fires
@@ -340,9 +393,15 @@ struct ElevatorDetailView: View {
                     location.locate()
                 } label: {
                     mapPill(Label("Meinen Standort anzeigen", systemImage: "location"))
+                        // 44 pt hit area (WCAG 2.5.5, AAA) around the ~30 pt
+                        // pill; the outer padding shrinks by the same amount,
+                        // so the pill stays 8 pt from the corner.
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .padding(8)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 1)
             case .locating:
                 mapPill(Label("Standort wird ermittelt …", systemImage: "location"))
                     .padding(8)
@@ -437,15 +496,15 @@ struct ElevatorDetailView: View {
         // any contrast ratio; the tint on the surface colour is WCAG AAA
         // (Shared/Colors.xcassets, checked in PaletteTests).
         .overlay(alignment: .bottomTrailing) {
-            Label("In Karten öffnen", systemImage: "map.fill")
-                .font(.footnote.weight(.semibold))
-                .foregroundStyle(.tint)
-                .padding(.vertical, 6)
-                .padding(.horizontal, 10)
-                .background(Color.hissiSurface, in: Capsule())
-                .overlay(Capsule().strokeBorder(Color.hissiSeparator))
-                .padding(8)
+            if !mapActionsAsRows {
+                openInMapsPill
+            }
         }
+    }
+
+    private var openInMapsPill: some View {
+        mapPill(Label("In Karten öffnen", systemImage: "map.fill"))
+            .padding(8)
     }
 
     // Station alone, or station plus device position when the two are close

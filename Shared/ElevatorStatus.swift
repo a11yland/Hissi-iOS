@@ -1,8 +1,8 @@
 import Foundation
 
 // Presentation-agnostic status vocabulary shared across all targets so the same
-// SF Symbol and wording represent a status everywhere. Colours stay target-local
-// (the app and the watch use different palettes).
+// SF Symbol and wording represent a status everywhere. Colours are separate:
+// the phone's in HissiColors.swift, the watch's in WatchColors.swift.
 //
 // The symbol differs by *shape*, not only colour — this is what makes the status
 // legible for colour-blind users and in monochrome contexts. The shapes follow

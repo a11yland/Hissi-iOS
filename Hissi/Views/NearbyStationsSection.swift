@@ -29,26 +29,7 @@ struct NearbyStationsSection: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 8) {
-                Text("In der Nähe")
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(Color.hissiTextSecondary)
-                Text("bis \(radiusLabel) zu Fuß")
-                    .font(.footnote)
-                    .foregroundStyle(Color.hissiTextSecondary)
-                // The shown statuses are the snapshot's and the refresh is
-                // still out — without this a stale row would look final.
-                if isRefreshingStatus {
-                    ProgressView()
-                        .controlSize(.small)
-                    Text("Status wird aktualisiert …")
-                        .font(.footnote)
-                        .foregroundStyle(Color.hissiTextSecondary)
-                        .announceOnAppear("Status wird aktualisiert …")
-                }
-            }
-            .accessibilityElement(children: .combine)
-            .accessibilityIdentifier(isRefreshingStatus ? "nearbyHeader.refreshing" : "nearbyHeader")
+            header
 
             switch location.state {
             case .idle:
@@ -78,8 +59,14 @@ struct NearbyStationsSection: View {
                         .font(.footnote)
                         .foregroundStyle(Color.hissiTextSecondary)
                     if let url = URL(string: UIApplication.openSettingsURLString) {
-                        Link("Einstellungen öffnen", destination: url)
-                            .font(.footnote.weight(.semibold))
+                        Link(destination: url) {
+                            Label("Einstellungen öffnen", systemImage: "gear")
+                                .font(.subheadline)
+                        }
+                        // 44 pt tall — WCAG 2.5.5 (AAA) target size, like
+                        // the nearby button it stands in for.
+                        .buttonStyle(.bordered)
+                        .controlSize(.large)
                     }
                 }
 
@@ -111,6 +98,62 @@ struct NearbyStationsSection: View {
             // Permission already granted in an earlier session: no button
             // ceremony, locate straight away.
             if location.state == .idle, location.isAuthorized { location.locate() }
+        }
+    }
+
+    // Title and radius are the section's heading (VoiceOver rotor); the
+    // refresh note is a separate element, so the heading reads the same
+    // whether or not a refresh is out. Each pair sits side by side while it
+    // fits and stacks at the larger text sizes instead of squeezing every
+    // text into a narrow column.
+    private var header: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                heading
+                refreshNote
+            }
+            VStack(alignment: .leading, spacing: 4) {
+                heading
+                refreshNote
+            }
+        }
+    }
+
+    private var heading: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) { headingTexts }
+            VStack(alignment: .leading, spacing: 2) { headingTexts }
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isHeader)
+        // The screenshot test waits for the settled header.
+        .accessibilityIdentifier(isRefreshingStatus ? "nearbyHeader.refreshing" : "nearbyHeader")
+    }
+
+    @ViewBuilder
+    private var headingTexts: some View {
+        Text("In der Nähe")
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(Color.hissiTextSecondary)
+        Text("bis \(radiusLabel) zu Fuß")
+            .font(.footnote)
+            .foregroundStyle(Color.hissiTextSecondary)
+    }
+
+    // The shown statuses are the snapshot's and the refresh is still out —
+    // without this a stale row would look final.
+    @ViewBuilder
+    private var refreshNote: some View {
+        if isRefreshingStatus {
+            HStack(spacing: 8) {
+                ProgressView()
+                    .controlSize(.small)
+                Text("Status wird aktualisiert …")
+                    .font(.footnote)
+                    .foregroundStyle(Color.hissiTextSecondary)
+            }
+            .accessibilityElement(children: .combine)
+            .announceOnAppear("Status wird aktualisiert …")
         }
     }
 

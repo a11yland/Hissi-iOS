@@ -150,11 +150,15 @@ struct ContentView: View {
         // A refresh's outcome: the status change in the live status alert's
         // words, "no change" after a refresh the user asked for, and a
         // failure when its notice appears or the user asked (never on every
-        // routine poll — RefreshFailureNotice.shouldAnnounce).
+        // routine poll — RefreshFailureNotice.shouldAnnounce). Also the
+        // confirmation of a favorite toggle, wherever it happened.
         .onChange(of: service.announcement) { _, announcement in
-            if let announcement {
-                AccessibilityNotification.Announcement(announcement.message).post()
+            guard let announcement else { return }
+            var message = AttributedString(announcement.message)
+            if announcement.isHighPriority {
+                message.accessibilitySpeechAnnouncementPriority = .high
             }
+            AccessibilityNotification.Announcement(message).post()
         }
         // The nearby widget's tap: same as the nearby button.
         .onOpenURL { url in
@@ -227,6 +231,11 @@ private struct SearchableContent: View {
 
     @Environment(\.isSearching) private var isSearching
     @State private var showsAbout = false
+    // VoiceOver focus in the favorites list, by elevator id — set after a
+    // removal so focus doesn't fall to wherever the system puts it.
+    // `emptyFavoritesFocus` stands for the empty state.
+    @AccessibilityFocusState private var focusedFavorite: String?
+    private static let emptyFavoritesFocus = "favorites.empty"
 
     private enum Mode { case favorites, recents, results }
     private var mode: Mode {
@@ -405,6 +414,20 @@ private struct SearchableContent: View {
         }
     }
 
+    // The swipe "Entfernen": the row goes, the service confirms it to
+    // VoiceOver, and focus moves to the row that takes its place — the one
+    // above when it was the last, the empty state when nothing is left
+    // (FavoriteFeedback.focusAfterRemoving). Deferred until the list has
+    // dropped the row, else the target may not exist yet as an element.
+    private func removeFavorite(_ elevator: MonitoredElevator) {
+        let next = FavoriteFeedback.focusAfterRemoving(elevator.id, from: service.elevators.map(\.id))
+        service.toggleFavorite(elevator)
+        Task {
+            try? await Task.sleep(for: .milliseconds(500))
+            focusedFavorite = next ?? Self.emptyFavoritesFocus
+        }
+    }
+
     // A drag tells you where the row landed by looking at it; an action
     // doesn't, so say it. Focus follows the row itself (ForEach is keyed on
     // the id), which leaves only the position to announce.
@@ -432,13 +455,19 @@ private struct SearchableContent: View {
         VStack(alignment: .leading, spacing: 8) {
             Label("Favoriten zurückgesetzt", systemImage: "info.circle")
                 .font(.subheadline.weight(.semibold))
+                .accessibilityAddTraits(.isHeader)
             Text("Die App nutzt jetzt eine neue Datenquelle. Deine bisherigen Favoriten ließen sich nicht übernehmen und wurden entfernt – bitte füge deine Aufzüge über die Suche neu hinzu.")
                 .font(.footnote)
                 .foregroundStyle(Color.hissiTextSecondary)
-            Button("Verstanden") {
+            Button {
                 service.dismissLegacyRemovalNotice()
+            } label: {
+                Text("Verstanden")
+                    .font(.footnote.weight(.semibold))
+                    // 44 pt hit area (WCAG 2.5.5, AAA) around the text link.
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
             }
-            .font(.footnote.weight(.semibold))
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -455,6 +484,7 @@ private struct SearchableContent: View {
                 }
                 ContentUnavailableView {
                     Label("Keine Favoriten", systemImage: "star")
+                        .accessibilityFocused($focusedFavorite, equals: Self.emptyFavoritesFocus)
                 } description: {
                     Text("Suche nach einer Station, um Aufzüge zu finden und hinzuzufügen.")
                 }
@@ -472,14 +502,15 @@ private struct SearchableContent: View {
                     NavigationLink(value: row) {
                         ElevatorRowView(
                             elevator: elevator,
-                            showsReorderHandle: service.elevators.count > 1
+                            showsReorderHandle: service.elevators.count > 1,
+                            notUpdated: service.failedIds.contains(elevator.id)
                         )
                     }
                     .accessibilityIdentifier("elevatorRow.\(ElevatorStatus(isWorking: elevator.isWorking))")
                     .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
                     .swipeActions(edge: .trailing) {
                         Button(role: .destructive) {
-                            service.toggleFavorite(elevator)
+                            removeFavorite(elevator)
                         } label: {
                             Label("Entfernen", systemImage: "star.slash")
                         }
@@ -487,6 +518,7 @@ private struct SearchableContent: View {
                     // Dragging a row is a gesture VoiceOver and Switch Control
                     // users don't have — the same move as an action each.
                     .accessibilityActions { moveActions(for: elevator) }
+                    .accessibilityFocused($focusedFavorite, equals: elevator.id)
                     .hissiRows()
                     .selectedRowMarker(selection == row)
                 }
