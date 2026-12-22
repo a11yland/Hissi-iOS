@@ -176,7 +176,7 @@ from the refresh cadence. Strings shown in German (source language); English
 via the string catalog.
 
 ```
-circular: symbol on the accessory      rectangular: symbol + name, status,
+circular: symbol on the accessory      rectangular: logo, symbol + status,
 background (watch adds a status ring)  affected station
 
     ╭ ─ ─ ─ ╮                          ┌──────────────────────┐
