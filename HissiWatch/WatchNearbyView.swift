@@ -154,7 +154,8 @@ private struct WatchNearbyStationRow: View {
             }
             .font(.caption2)
             .fontWeight(.medium)
-            .foregroundStyle(station.status.watchColor)
+            // Symbol and word as one unit, in the word's colour (7:1).
+            .foregroundStyle(station.status.watchTextColor)
             Text(distanceLabel(station.distanceMeters))
                 .font(.caption2)
                 .foregroundStyle(Color.watchTextSecondary)

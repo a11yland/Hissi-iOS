@@ -1,31 +1,5 @@
 import SwiftUI
 
-// The palette's dark values, spelled out: the watch is always dark and the
-// wrist is not the place to trust the catalog's appearance resolution. On
-// black: #3FE0C5 → 12.7:1, #FBBF24 → 12.3:1, #FB7185 → 7.8:1, #B9AEC2 → 9.7:1.
-extension Color {
-    static let watchStatusGreen = Color(red: 63/255,  green: 224/255, blue: 197/255)
-    static let watchStatusAmber = Color(red: 251/255, green: 191/255, blue: 36/255)
-    static let watchStatusRed   = Color(red: 251/255, green: 113/255, blue: 133/255)
-    // Rows as cards on the dark surface, like the phone's list.
-    static let watchSurface = Color(red: 34/255, green: 27/255, blue: 43/255)
-    static let watchTextSecondary = Color(red: 185/255, green: 174/255, blue: 194/255)
-}
-
-extension ElevatorStatus {
-    var watchColor: Color {
-        switch self {
-        case .working: .watchStatusGreen
-        case .broken:  .watchStatusRed
-        case .unknown: .watchStatusAmber
-        }
-    }
-}
-
-private func statusColor(_ working: Bool?) -> Color {
-    ElevatorStatus(isWorking: working).watchColor
-}
-
 extension View {
     // A carousel row as a card on the surface colour — a plain Color would
     // fill the row square, the rounded shape keeps the carousel's outline.
@@ -148,7 +122,6 @@ struct WatchElevatorDetailView: View {
     let elevator: MonitoredElevator
 
     var body: some View {
-        let color = statusColor(elevator.isWorking)
         let status = ElevatorStatus(isWorking: elevator.isWorking)
         // Scrollable and without line limits: at the larger watch text sizes
         // a page outgrows the screen, and a clipped disruption reason could
@@ -158,7 +131,7 @@ struct WatchElevatorDetailView: View {
             VStack(spacing: 6) {
                 Image(systemName: status.symbolName)
                     .font(.title3)
-                    .foregroundStyle(color)
+                    .foregroundStyle(status.watchSymbolColor)
                     .accessibilityHidden(true)
 
                 Text(elevator.stationName)
@@ -175,7 +148,7 @@ struct WatchElevatorDetailView: View {
                 Text(statusLabel(elevator.isWorking))
                     .font(.caption)
                     .fontWeight(.medium)
-                    .foregroundStyle(color)
+                    .foregroundStyle(status.watchTextColor)
 
                 if let stateExplanation = elevator.stateExplanation, !stateExplanation.isEmpty {
                     Text(stateExplanation)
@@ -213,12 +186,11 @@ struct WatchElevatorRow: View {
     let elevator: MonitoredElevator
 
     var body: some View {
-        let color = statusColor(elevator.isWorking)
         let status = ElevatorStatus(isWorking: elevator.isWorking)
         HStack(alignment: .top, spacing: 8) {
             Image(systemName: status.symbolName)
                 .font(.caption)
-                .foregroundStyle(color)
+                .foregroundStyle(status.watchSymbolColor)
                 .padding(.top, 2)
                 .accessibilityHidden(true)
 
@@ -238,7 +210,7 @@ struct WatchElevatorRow: View {
                 Text(statusLabel(elevator.isWorking))
                     .font(.caption2)
                     .fontWeight(.medium)
-                    .foregroundStyle(color)
+                    .foregroundStyle(status.watchTextColor)
             }
         }
         .padding(.vertical, 2)
