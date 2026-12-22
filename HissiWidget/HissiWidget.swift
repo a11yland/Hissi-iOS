@@ -383,15 +383,7 @@ struct HissiWidgetListView: View {
         }
         // One row, one sentence for VoiceOver.
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(accessibleRow(elevator, status: status))
-    }
-
-    private func accessibleRow(_ elevator: MonitoredElevator, status: ElevatorStatus) -> String {
-        [elevator.stationName,
-         elevator.elevatorDescription.isEmpty ? nil : elevator.elevatorDescription,
-         status.sentence(since: elevator.shownStatusSince, now: entry.date)]
-            .compactMap { $0 }
-            .joined(separator: ", ")
+        .accessibilityLabel(elevator.spokenRow(now: entry.date))
     }
 }
 

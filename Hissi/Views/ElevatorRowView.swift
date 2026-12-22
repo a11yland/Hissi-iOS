@@ -7,6 +7,10 @@ struct ElevatorRowView: View {
     // the drag starts anywhere on the row, and assistive technologies get the
     // move as an action instead (ContentView.moveActions).
     var showsReorderHandle = false
+    // The last refresh couldn't reach this favorite (FR10): it shows the
+    // status it had, and the row says so — the list notice says how many,
+    // this mark says which. Favorites list only.
+    var notUpdated = false
 
     private var status: ElevatorStatus { .init(isWorking: elevator.isWorking) }
 
@@ -48,7 +52,14 @@ struct ElevatorRowView: View {
                     Text(since)
                         .font(.caption2)
                         .foregroundStyle(Color.hissiTextSecondary)
-                        .accessibilityLabel(elevator.statusSinceLabel(spoken: true) ?? since)
+                }
+
+                // Words plus a sync symbol, in the secondary text colour —
+                // never colour alone (Q2).
+                if notUpdated {
+                    Label("Nicht aktualisiert", systemImage: "exclamationmark.arrow.triangle.2.circlepath")
+                        .font(.caption2)
+                        .foregroundStyle(Color.hissiTextSecondary)
                 }
 
                 if elevator.isDataStale {
@@ -70,5 +81,10 @@ struct ElevatorRowView: View {
             }
         }
         .padding(.vertical, 6)
+        // One row, one sentence with the units written out ("Außer Betrieb
+        // seit 3 Tagen, nicht aktualisiert") — the same wording as the
+        // widget rows.
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(elevator.spokenRow(notUpdated: notUpdated, staleWarning: true))
     }
 }
