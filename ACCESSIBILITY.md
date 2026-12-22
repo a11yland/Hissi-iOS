@@ -16,6 +16,7 @@ What the code does today:
 - **Contrast.** The tint, the status words and secondary text are 7:1 (AAA) on every ground, status symbols at least 3:1, and the white letters on network badges 7:1. The watch takes the same dark values from `Shared/Palette.swift`, with the red symbol's text variant for status words, so words and secondary text are 7:1 and symbols 3:1 on black and on the card surface. `HissiTests/Tests/PaletteTests.swift` reads the colour sets and the watch values and fails the build if any of these drop. Pills drawn over the map use an opaque background, because a translucent material guarantees no ratio.
 - **Target size.** Pinned actions, recent-search chips, the live status start buttons and the favorite star in search results are at least 44 points tall (`.controlSize(.large)` or an explicit frame).
 - **Reduce Motion.** The map camera move after a location fix is unanimated when Reduce Motion is on. Other transitions are crossfades.
+- **Feedback.** "Über Hissi" has a "Feedback" section right below the features: "Barriere melden" opens a new issue in the shared tracker with the `a11y` and `iOS` labels set, "Support und Kontakt" the support page on hissi.app with the e-mail address, for everyone without a GitHub account. Both are list rows of at least 44 points.
 - **Widgets, Live Activity and Watch.** Every widget unit is one VoiceOver element with a full sentence (a row: station, elevator, status and how long it has held — "S+U Pankow, Gleis 2/3, Außer Betrieb seit 3 Tagen", units written out); accessory families that show no app name identify the app in their label. The Live Activity has labelled end and status controls; once an update is overdue or the live status has ended, every presentation (Lock Screen, watch, each Dynamic Island region) says so with words or a distinct symbol, never colour alone, and the marker is part of that region's VoiceOver sentence ("Hissi: 2 außer Betrieb, Status möglicherweise veraltet"). The watch app and complications have spoken labels, the nearby complication a hint, and both watch targets take one set of the palette's dark values (`Shared/WatchColors.swift`). Where StandBy, HomeView or CarPlay remove a widget's background (and in StandBy's red night mode), the widget switches to the palette's dark colours so text keeps its contrast on black.
 
 The **Accessibility Nutrition Labels** declared in App Store Connect claim VoiceOver, Voice Control, Larger Text, Dark Interface, Differentiate Without Color Alone, Sufficient Contrast and Reduced Motion for iPhone and iPad, and the same set without Voice Control for Apple Watch. Every change must keep these claims true.
@@ -45,7 +46,6 @@ Found in a code review and not yet covered by #5:
 - **Target size (AAA)** ([#7](https://github.com/a11yland/Hissi/issues/7)). A few controls stay below 44 points: the "Meinen Standort anzeigen" pill on the map, the "Einstellungen öffnen" link when location access is denied, and the "Fertig" button in the live status sheet.
 - **Headings** ([#8](https://github.com/a11yland/Hissi/issues/8)). The "In der Nähe" and "Letzte Suchen" section titles on the search screen are not marked as headers, so the VoiceOver rotor skips them.
 - **iPhone Duo, unverified**. Pose changes can't be scripted in the simulator, so the inner display (portrait and landscape) and the partially folded poses have only been checked by hand in Device Hub, never with VoiceOver; the outer display runs through the screenshot test. Not yet tracked as an issue.
-- **Feedback** ([#10](https://github.com/a11yland/Hissi/issues/10)). The app itself offers no way to report an accessibility problem.
 
 ## Contributor expectations
 
@@ -63,13 +63,13 @@ Found in a code review and not yet covered by #5:
 
 ## Reporting process
 
-Report accessibility problems as an issue on [github.com/a11yland/Hissi/issues](https://github.com/a11yland/Hissi/issues) — the central tracker for both apps (website issues go to [Hissi-Web](https://github.com/a11yland/Hissi-Web/issues)). **Every accessibility issue must have the `a11y` label, plus `iOS` for this app,** so it can be found and triaged. Please include:
+Report accessibility problems as an issue on [github.com/a11yland/Hissi/issues](https://github.com/a11yland/Hissi/issues) — the central tracker for both apps (website issues go to [Hissi-Web](https://github.com/a11yland/Hissi-Web/issues)). In the app, "Über Hissi" → "Feedback" → "Barriere melden" opens a new issue with the labels already set. **Every accessibility issue must have the `a11y` label, plus `iOS` for this app,** so it can be found and triaged. Please include:
 
 - device and system version (iPhone, iPad, Mac or Apple Watch)
 - the assistive technology or setting in use (for example VoiceOver, Voice Control, text size)
 - the screen or widget and what you expected to happen
 
-If you do not use GitHub, write to the e-mail address on [hissi.app/support](https://hissi.app/support/); the report will be filed as an issue for you.
+If you do not use GitHub, write to the e-mail address on [hissi.app/support](https://hissi.app/support/) ("Support und Kontakt" in the app); the report will be filed as an issue for you.
 
 ## Ownership
 

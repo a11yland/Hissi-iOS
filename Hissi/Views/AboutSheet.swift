@@ -16,6 +16,9 @@ struct AboutSheet: View {
         return build.isEmpty ? short : "\(short) (\(build))"
     }
 
+    // The language the app runs in, for links to localized pages.
+    private var language: String? { Bundle.main.preferredLocalizations.first }
+
     var body: some View {
         NavigationStack {
             List {
@@ -30,6 +33,20 @@ struct AboutSheet: View {
                         FeatureRow(feature: feature)
                             .padding(.vertical, 4)
                     }
+                }
+                .hissiRows()
+
+                // Right below the features, not at the bottom: the people a
+                // barrier hits hardest are the ones who must find this. The
+                // GitHub form comes with the a11y and iOS labels set; the
+                // support page carries the e-mail address for everyone
+                // without a GitHub account (a11yland/Hissi#10).
+                Section("Feedback") {
+                    Text("Etwas funktioniert nicht oder ist für dich nicht barrierefrei? Melde es auf GitHub (Konto nötig) oder schreib eine E-Mail – die Adresse steht auf der Support-Seite.")
+                        .font(.subheadline)
+                        .foregroundStyle(Color.hissiTextSecondary)
+                    LinkRow(title: "Barriere melden", destination: FeedbackLinks.reportBarrier)
+                    LinkRow(title: "Support und Kontakt", destination: FeedbackLinks.support(language: language))
                 }
                 .hissiRows()
 
