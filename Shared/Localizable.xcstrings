@@ -446,6 +446,16 @@
         }
       }
     },
+    "Barriere melden" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Report a barrier"
+          }
+        }
+      }
+    },
     "Bayern" : {
       "localizations" : {
         "en" : {
@@ -696,6 +706,16 @@
         }
       }
     },
+    "Etwas funktioniert nicht oder ist für dich nicht barrierefrei? Melde es auf GitHub (Konto nötig) oder schreib eine E-Mail – die Adresse steht auf der Support-Seite." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Something doesn't work or isn't accessible to you? Report it on GitHub (account needed) or send an e-mail – the address is on the support page."
+          }
+        }
+      }
+    },
     "Evtl. veraltet" : {
       "localizations" : {
         "en" : {
@@ -753,6 +773,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Favorites reset"
+          }
+        }
+      }
+    },
+    "Feedback" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Feedback"
           }
         }
       }
@@ -1911,6 +1941,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Street-level view of %@"
+          }
+        }
+      }
+    },
+    "Support und Kontakt" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Support and contact"
           }
         }
       }

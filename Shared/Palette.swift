@@ -23,6 +23,43 @@ nonisolated enum Palette {
     static let lightGrounds = ["#FBF3E4", "#FFFBF4", "#F3E8D6"]
     static let darkGrounds = ["#120E17", "#221B2B", "#2E2539"]
 
+    // The watch is always dark and the wrist is not the place to trust the
+    // catalog's appearance resolution, so both watch targets (app and
+    // complications) take the palette's dark values from here, through
+    // `watchSymbolHex(for:)` and `watchTextHex(for:)`. Symbols use the status
+    // colours; words use the text variants — the red symbol #FB7185 is only
+    // 6.2:1 on the watch surface, its text variant (HissiStatusDownText dark)
+    // 8.1:1. Secondary text is HissiTextSecondary's dark value. PaletteTests
+    // checks all of them on `watchGrounds`.
+    static let watchStatusGreen = "#3FE0C5"
+    static let watchStatusAmber = "#FBBF24"
+    static let watchStatusRed = "#FB7185"
+    static let watchStatusRedText = "#FC98A6"
+    static let watchTextSecondary = "#BCB1C4"
+    // Rows as cards on the dark surface, like the phone's list.
+    static let watchSurface = "#221B2B"
+    // The watch face's black and the card surface.
+    static let watchGrounds = ["#000000", watchSurface]
+
+    // The status symbol's colour on the watch (3:1 non-text contrast).
+    static func watchSymbolHex(for status: ElevatorStatus) -> String {
+        switch status {
+        case .working: watchStatusGreen
+        case .broken:  watchStatusRed
+        case .unknown: watchStatusAmber
+        }
+    }
+
+    // The status word's colour on the watch (7:1). Green and amber are AAA
+    // as symbols already, so only red needs a lighter text variant.
+    static func watchTextHex(for status: ElevatorStatus) -> String {
+        switch status {
+        case .working: watchStatusGreen
+        case .broken:  watchStatusRedText
+        case .unknown: watchStatusAmber
+        }
+    }
+
     // WCAG 2.2 SC 1.4.6 (AAA) for normal text.
     static let enhancedTextContrast = 7.0
 

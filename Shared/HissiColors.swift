@@ -4,9 +4,9 @@ import SwiftUI
 // Shared/Colors.xcassets, each a light/dark pair, compiled into every target.
 // Light is lilac on cream, dark is pale lilac on a very dark purple; status
 // colours follow the mark — the ping green for "läuft", amber for "unbekannt",
-// red for "gestört" — with a darker text variant where the symbol colour
-// alone would fall short of 4.5:1 on cream. Contrast is checked in
-// PaletteTests against the same grounds.
+// red for "gestört" — each with a text variant for the status word, AAA
+// (7:1) on every ground. Contrast is checked in PaletteTests against the
+// same grounds.
 //
 // Xcode generates these symbols from the catalog; the SwiftPM test package
 // (macOS, catalog excluded) gets the same names spelled out.
@@ -34,7 +34,7 @@ extension Color {
 #endif
 
 extension ElevatorStatus {
-    // For the status symbol; `textColor` for the status word beside it.
+    // For the status symbol (3:1); `textColor` for the status word beside it (7:1).
     var symbolColor: Color {
         switch self {
         case .working: .hissiStatusOK
