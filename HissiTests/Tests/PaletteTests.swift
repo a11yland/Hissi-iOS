@@ -62,16 +62,17 @@ import Testing
         #expect(WCAGContrast.ratio("#FFFFFF", accent.dark) < 4.5, "if this passes, the system's white label would do")
     }
 
-    // The status words are the design's darker text variants — AA on every
-    // ground (the symbol colours alone are not, in light mode).
+    // The status words and secondary text: the design's hues, darkened (light)
+    // or lightened (dark) to AAA on every ground — the same values as
+    // Hissi-Android's Palette.kt (the design's own only reach AA).
     @Test func statusTextReadsOnEveryGround() throws {
         for name in ["HissiStatusOKText", "HissiStatusUnknownText", "HissiStatusDownText", "HissiTextSecondary"] {
             let pair = try colors(named: name)
             for ground in Palette.lightGrounds {
-                #expect(WCAGContrast.ratio(pair.light, ground) >= 4.5, "\(name) light on \(ground)")
+                #expect(WCAGContrast.ratio(pair.light, ground) >= Palette.enhancedTextContrast, "\(name) light on \(ground)")
             }
             for ground in Palette.darkGrounds {
-                #expect(WCAGContrast.ratio(pair.dark, ground) >= 4.5, "\(name) dark on \(ground)")
+                #expect(WCAGContrast.ratio(pair.dark, ground) >= Palette.enhancedTextContrast, "\(name) dark on \(ground)")
             }
         }
     }
