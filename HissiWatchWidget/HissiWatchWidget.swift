@@ -1,20 +1,22 @@
 import WidgetKit
 import SwiftUI
 
-private extension Color {
-    // watchOS complications render on a dark/translucent background: the
-    // palette's dark status values (#3FE0C5 → 11.5:1, #FB7185 → 7.1:1 on the
-    // dark ground), spelled out — the face never switches to light.
-    static let statusGreen = Color(red: 63/255,  green: 224/255, blue: 197/255)
-    static let statusRed   = Color(red: 251/255, green: 113/255, blue: 133/255)
-}
-
-private func statusColor(_ working: Bool?) -> Color {
-    switch working {
-    case .some(true):  .statusGreen
-    case .some(false): .statusRed
-    case .none:        .secondary
+// The status colours come from the watch's one colour set (Shared/
+// WatchColors.swift). Only a definite verdict takes one; unknown, no
+// favorites and awaiting sync stay in the face's secondary colour.
+private extension ElevatorSummary.Verdict {
+    var definiteStatus: ElevatorStatus? {
+        switch self {
+        case .allWorking:                           .working
+        case .broken:                               .broken
+        case .unknown, .noFavorites, .awaitingSync: nil
+        }
     }
+
+    // Ring and arc: symbols (3:1).
+    var symbolColor: Color { definiteStatus?.watchSymbolColor ?? .secondary }
+    // Status words, and symbols that sit with a word (7:1).
+    var textColor: Color { definiteStatus?.watchTextColor ?? .secondary }
 }
 
 // MARK: - Fetching
@@ -132,14 +134,6 @@ private func previewElevators(showBroken: Bool) -> [MonitoredElevator] {
 struct CircularComplicationView: View {
     let entry: LiftEntry
 
-    private var ringColor: Color {
-        switch entry.summary.verdict {
-        case .allWorking:                           .statusGreen
-        case .broken:                               .statusRed
-        case .unknown, .noFavorites, .awaitingSync: .secondary
-        }
-    }
-
     // Carried in the symbol's shape for sighted users — colour is flattened on
     // tinted faces. Bare glyphs, not ElevatorSummary's filled symbols: they sit
     // inside the ring, which already supplies the enclosing shape.
@@ -153,6 +147,7 @@ struct CircularComplicationView: View {
     }
 
     var body: some View {
+        let ringColor = entry.summary.verdict.symbolColor
         ZStack {
             AccessoryWidgetBackground()
             Circle()
@@ -175,14 +170,6 @@ struct CircularComplicationView: View {
 struct RectangularComplicationView: View {
     let entry: LiftEntry
 
-    private var statusColor: Color {
-        switch entry.summary.verdict {
-        case .allWorking:                           .statusGreen
-        case .broken:                               .statusRed
-        case .unknown, .noFavorites, .awaitingSync: .secondary
-        }
-    }
-
     // Which stations are actually affected — an all-clear needs no
     // elaboration, and the per-elevator list stays in the watch app.
     private var stations: String? {
@@ -201,7 +188,8 @@ struct RectangularComplicationView: View {
                         .font(.headline)
                         .lineLimit(1)
                 }
-                .foregroundStyle(statusColor)
+                // The symbol sits with the word, so both take the text colour.
+                .foregroundStyle(entry.summary.verdict.textColor)
                 if let stations {
                     Text(stations)
                         .font(.caption2)
@@ -246,14 +234,6 @@ struct InlineComplicationView: View {
 struct CornerComplicationView: View {
     let entry: LiftEntry
 
-    private var statusColor: Color {
-        switch entry.summary.verdict {
-        case .allWorking:                           .statusGreen
-        case .broken:                               .statusRed
-        case .unknown, .noFavorites, .awaitingSync: .secondary
-        }
-    }
-
     // The tightest surface there is: verdict only, no count — the status
     // word has to stay legible in the corner. The arc along the bezel adds
     // the share (ElevatorSummary.affectedShare) in the verdict's colour.
@@ -268,14 +248,14 @@ struct CornerComplicationView: View {
     var body: some View {
         Text(statusLabel)
             .font(.system(.title3, design: .rounded).weight(.semibold))
-            .foregroundStyle(statusColor)
+            .foregroundStyle(entry.summary.verdict.textColor)
             .lineLimit(1)
             .minimumScaleFactor(0.5)
             .widgetLabel {
                 // Colour only, no words: the word is inside. On tinted faces
                 // the arc flattens to the tint and the word carries the status.
                 Gauge(value: entry.summary.affectedShare, in: 0...1) { EmptyView() }
-                    .tint(statusColor)
+                    .tint(entry.summary.verdict.symbolColor)
                     // The system renders the label outside this view's
                     // element, so a gauge would otherwise announce its
                     // percentage as a second stop.

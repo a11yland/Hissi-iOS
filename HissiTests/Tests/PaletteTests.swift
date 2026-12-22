@@ -91,6 +91,50 @@ import Testing
         }
     }
 
+    // The watch's colours (Palette.watchSymbolHex / watchTextHex), per
+    // status, on the face's black and on the card surface: the status word
+    // at AAA, the symbol at 3:1.
+    @Test(arguments: [ElevatorStatus.working, .broken, .unknown])
+    func watchStatusColorsReadOnEveryWatchGround(_ status: ElevatorStatus) {
+        for ground in Palette.watchGrounds {
+            let text = Palette.watchTextHex(for: status), symbol = Palette.watchSymbolHex(for: status)
+            #expect(WCAGContrast.ratio(text, ground) >= Palette.enhancedTextContrast, "\(status) text \(text) on \(ground)")
+            #expect(WCAGContrast.ratio(symbol, ground) >= Palette.nonTextContrast, "\(status) symbol \(symbol) on \(ground)")
+        }
+    }
+
+    @Test func watchSecondaryTextReadsOnEveryWatchGround() {
+        for ground in Palette.watchGrounds {
+            #expect(WCAGContrast.ratio(Palette.watchTextSecondary, ground) >= Palette.enhancedTextContrast, "on \(ground)")
+        }
+    }
+
+    // Red is the one status whose word needs a colour of its own.
+    @Test func watchRedSymbolNeedsItsTextVariant() {
+        #expect(Palette.watchTextHex(for: .broken) == Palette.watchStatusRedText)
+        #expect(Palette.watchSymbolHex(for: .broken) == Palette.watchStatusRed)
+        // Fails once the red symbol reaches 7:1 on the watch surface — then
+        // the text variant can go.
+        #expect(WCAGContrast.ratio(Palette.watchStatusRed, Palette.watchSurface) < Palette.enhancedTextContrast)
+    }
+
+    // The watch values are the catalog's dark ones, so phone and wrist agree.
+    @Test func watchValuesMatchTheCatalogsDarkValues() throws {
+        let pairs = [
+            ("HissiStatusOK", Palette.watchStatusGreen),
+            ("HissiStatusUnknown", Palette.watchStatusAmber),
+            ("HissiStatusDown", Palette.watchStatusRed),
+            ("HissiStatusOKText", Palette.watchStatusGreen),
+            ("HissiStatusUnknownText", Palette.watchStatusAmber),
+            ("HissiStatusDownText", Palette.watchStatusRedText),
+            ("HissiTextSecondary", Palette.watchTextSecondary),
+            ("HissiSurface", Palette.watchSurface),
+        ]
+        for (name, watch) in pairs {
+            #expect(try colors(named: name).dark == watch, "\(name)")
+        }
+    }
+
     @Test func badgesCarryWhiteTextAtEnhancedContrast() {
         for badge in [Palette.uBahnBadge, Palette.sBahnBadge, Palette.regionalBadge, Palette.accessBadge] {
             #expect(WCAGContrast.ratio("#FFFFFF", badge) >= Palette.enhancedTextContrast, Comment(rawValue: badge))
