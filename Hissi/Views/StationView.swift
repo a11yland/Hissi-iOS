@@ -17,8 +17,7 @@ struct NearbySelection: Identifiable {
     }
 
     var onlyElevator: MonitoredElevator? {
-        let elevators = group.sections.flatMap(\.elevators)
-        return elevators.count == 1 ? elevators.first : nil
+        station.total == 1 ? group.sections.first?.elevators.first : nil
     }
 }
 
