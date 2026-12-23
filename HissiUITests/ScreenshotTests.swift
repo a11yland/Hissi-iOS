@@ -126,7 +126,13 @@ final class ScreenshotTests: XCTestCase {
     // elevators open on top, and the way back ends at the nearby list. A
     // station's only elevator opens right away.
     func test08NearbyStation() {
-        launch(["-HissiDemoOpen", "nearby"])
+        if hasDetailColumn {
+            launch()
+            waitForFavorites()
+            toolbarButton("nearbyButton").tap()
+        } else {
+            launch(["-HissiDemoOpen", "nearby"])
+        }
         allowLocation()
         let nearbyHeader = app.descendants(matching: .any)["nearbyHeader"]
         require(nearbyHeader, "nearby stations", timeout: 30)

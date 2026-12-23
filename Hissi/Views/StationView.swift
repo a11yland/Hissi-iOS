@@ -17,8 +17,7 @@ struct NearbySelection: Identifiable {
     }
 
     var onlyElevator: MonitoredElevator? {
-        let elevators = group.sections.flatMap(\.elevators)
-        return elevators.count == 1 ? elevators.first : nil
+        station.total == 1 ? group.sections.first?.elevators.first : nil
     }
 }
 
@@ -49,6 +48,8 @@ struct StationView: View {
         self.listActions = listActions
         _group = State(initialValue: nearby.group)
         _refreshedAt = State(initialValue: nearby.refreshedAt)
+        // From the first frame on: without an answer, refresh() is about to ask.
+        _isRefreshing = State(initialValue: nearby.refreshedAt == nil)
     }
 
     var body: some View {
