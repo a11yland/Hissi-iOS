@@ -101,7 +101,7 @@ run_tests() {   # xctestrun destination language output-dir
   mkdir -p "$4/raw"
   TEST_RUNNER_SCREENSHOT_DIR="$4/raw" xcodebuild test-without-building -xctestrun "$1" \
     -destination "$2" -testLanguage "$3" -testRegion "$(region_of "$3")" \
-    -retry-tests-on-failure -test-iterations 2 -only-testing:HissiUITests/ScreenshotTests/test08KeepFocus -only-testing:HissiUITests/ScreenshotTests/test08ResignFocus \
+    -only-testing:HissiUITests/ScreenshotTests/test08Stack -only-testing:HissiUITests/ScreenshotTests/test08StackKeep -only-testing:HissiUITests/ScreenshotTests/test08Sidebar -only-testing:HissiUITests/ScreenshotTests/test08SidebarKeep \
     2>&1 | grep --line-buffered -E "Test Case|error:|Executed|skipped" || true
 }
 

@@ -125,8 +125,10 @@ final class ScreenshotTests: XCTestCase {
     // No motif, no shot: tapping a nearby station opens the station, its
     // elevators open on top, and the way back ends at the nearby list. A
     // station's only elevator opens right away.
-    func test08KeepFocus() { nearbyStation(focus: "keep") }
-    func test08ResignFocus() { nearbyStation(focus: "resign") }
+    func test08Stack() { nearbyStation(focus: "stack") }
+    func test08StackKeep() { nearbyStation(focus: "stackkeep") }
+    func test08Sidebar() { nearbyStation(focus: "sidebar") }
+    func test08SidebarKeep() { nearbyStation(focus: "sidebarkeep") }
 
     private func nearbyStation(focus: String) {
         if hasDetailColumn {

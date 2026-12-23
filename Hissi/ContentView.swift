@@ -49,6 +49,9 @@ struct ContentView: View {
     @State private var actionsInDetail = false
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
+    @State private var detailPath = NavigationPath()
+    private let variant = UserDefaults.standard.string(forKey: "HissiVerifyFocus") ?? ""
+
     private var isDark: Bool { (appearance.colorScheme ?? colorScheme) == .dark }
 
     var body: some View {
@@ -71,7 +74,11 @@ struct ContentView: View {
                 if !actionsInDetail { listActions }
             }
         } detail: {
-            detailColumn
+            if variant.hasPrefix("stack") {
+                NavigationStack(path: $detailPath) { detailColumn }
+            } else {
+                detailColumn
+            }
         }
         // Even columns: on iPhone Duo the system lines their boundary up
         // with the fold, so neither pane loses content to it.
@@ -98,7 +105,7 @@ struct ContentView: View {
         .sheet(isPresented: $showsLiveStatus) {
             LiveStatusSheet(service: service, liveStatus: liveStatus)
         }
-        .searchable(text: $query, isPresented: $isSearchPresented, prompt: "Station finden")
+        .searchable(text: $query, isPresented: $isSearchPresented, placement: variant.hasPrefix("sidebar") ? .sidebar : .automatic, prompt: "Station finden")
         .searchFocused($isSearchFocused)
         .autocorrectionDisabled()
         .onSubmit(of: .search) { recents.add(query) }
@@ -202,9 +209,11 @@ struct ContentView: View {
             // street-level scene are state seeded from the elevator.
             .id(selection)
         } else if let nearby {
-            nearbyDetail(nearby)
-                // A fresh stack per tap: it starts at the station again.
-                .id(nearby.id)
+            if variant.hasPrefix("stack") {
+                nearbyRoot(nearby).id(nearby.id)
+            } else {
+                NavigationStack { nearbyRoot(nearby) }.id(nearby.id)
+            }
         } else {
             ContentUnavailableView {
                 Label("Kein Aufzug ausgewählt", systemImage: "hand.tap")
@@ -222,8 +231,9 @@ struct ContentView: View {
     // A stack of its own, so an elevator opened from the station leads back to
     // the station. A station's only elevator is shown right away — a list of
     // one would just be another tap.
-    private func nearbyDetail(_ nearby: NearbySelection) -> some View {
-        NavigationStack {
+    @ViewBuilder
+    private func nearbyRoot(_ nearby: NearbySelection) -> some View {
+        Group {
             if let only = nearby.onlyElevator {
                 ElevatorDetailView(
                     elevator: only,
@@ -243,12 +253,8 @@ struct ContentView: View {
     }
 
     private func openNearby(_ station: NearbySelection) {
-        switch UserDefaults.standard.string(forKey: "HissiVerifyFocus") {
-        case "keep" where horizontalSizeClass == .regular: break
-        case "resign" where horizontalSizeClass == .regular:
-            UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
-        default: isSearchFocused = false
-        }
+        detailPath = NavigationPath()
+        if !variant.hasSuffix("keep") || horizontalSizeClass != .regular { isSearchFocused = false }
         selection = nil
         nearby = station
         compactColumn = .detail
