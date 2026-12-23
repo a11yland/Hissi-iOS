@@ -75,16 +75,13 @@ struct LiftEntry: TimelineEntry {
 
 struct Provider: TimelineProvider {
     func placeholder(in context: Context) -> LiftEntry {
-        LiftEntry(date: .now, elevators: previewElevators(showBroken: false))
+        LiftEntry(date: .now, elevators: previewElevators(showBroken: true))
     }
 
     func getSnapshot(in context: Context, completion: @escaping (LiftEntry) -> Void) {
-        // Snapshot must render fast: the mirrored cache, no network round-trip.
-        // getTimeline does the live fetch. The face editor gets sample data
-        // only while there is nothing real to show, and never a sample
-        // disruption: next to the user's own favorites it reads as a real one.
-        let cached = ElevatorCache.load()
-        let elevators = context.isPreview && cached.isEmpty ? previewElevators(showBroken: false) : cached
+        // Snapshot must render fast: preview data in the gallery, otherwise the
+        // mirrored cache — no network round-trip. getTimeline does the live fetch.
+        let elevators = context.isPreview ? previewElevators(showBroken: true) : ElevatorCache.load()
         completion(LiftEntry(
             date: .now,
             elevators: StatusExpiry.apply(elevators, asOf: .now),

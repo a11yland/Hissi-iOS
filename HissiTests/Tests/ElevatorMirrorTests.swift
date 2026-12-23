@@ -29,8 +29,15 @@ import Testing
         )
     }
 
-    // The reported bug: WatchConnectivity replays an hours-old push with a
-    // disruption that the watch has since seen repaired.
+    // The reported bug: the complication had already found a disruption, but
+    // the replayed all-clear kept the watch app's list on the old status.
+    @Test func replayedPushDoesNotHideANewDisruption() {
+        let push = [elevator("1", true, checkedAgo: 3 * 3600), elevator("2", true, checkedAgo: 3 * 3600)]
+        let stored = [elevator("1", false, checkedAgo: 600), elevator("2", true, checkedAgo: 600)]
+        #expect(ElevatorMirror.adopting(stored, into: push) == stored)
+    }
+
+    // The other direction: an old disruption that has since been repaired.
     @Test func replayedPushDoesNotBringBackAnOldDisruption() throws {
         let push = [elevator("1", false, checkedAgo: 3 * 3600), elevator("2", true, checkedAgo: 3 * 3600)]
         let stored = [elevator("1", true, checkedAgo: 600), elevator("2", true, checkedAgo: 600)]

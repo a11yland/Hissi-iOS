@@ -68,7 +68,7 @@ the cache rather than favorites. The watch app and the complications also check
 the statuses themselves and write them into that mirror. `ElevatorMirror` (pure)
 settles who wins: the push decides membership and order, the newer `lastChecked`
 decides the status — WatchConnectivity replays the last push on every activation,
-and an old one must not bring back a disruption that is over.
+and an old one must not hide a newer status.
 
 ## Where each UI gets its data
 

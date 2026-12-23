@@ -5,8 +5,8 @@ import Foundation
 // watch's own status requests. WatchConnectivity replays the last push on
 // every activation, however old it is, and a push can land while a request is
 // in flight — so neither may simply replace the other: a replayed push would
-// bring back a disruption the watch already knows is over, and a finished
-// request would bring back a favorite that was just removed.
+// hide a disruption the watch already knows about (or bring back one that is
+// over), and a finished request would bring back a favorite that was just removed.
 //
 // The rule: the list decides membership and order, the newer successful check
 // (`lastChecked`) decides the status.
