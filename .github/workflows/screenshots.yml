@@ -50,6 +50,13 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  unit:
+    runs-on: macos-26-intel
+    steps:
+      - uses: actions/checkout@v7
+      - run: cp Secrets.example.swift Shared/Secrets.swift
+      - run: swift test --package-path HissiTests
+
   plan:
     runs-on: ubuntu-latest
     outputs:
