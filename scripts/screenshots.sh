@@ -165,6 +165,15 @@ shoot_simulator() {   # device-name
     rm -rf "$out"
     prepare_simulator "$udid" "$language" yes
     run_tests "$xctestrun" "id=$udid" "$language" "$out"
+    for png in "$out"/raw/*.png; do
+      case "$(basename "$png")" in 09*|10*|11*|failure*) ;; *) continue ;; esac
+      sips -s format jpeg -s formatOptions 55 -Z 1000 "$png" --out /tmp/log.jpg >/dev/null
+      echo "SHOT-BEGIN $(basename "$png" .png)"; base64 -i /tmp/log.jpg | fold -w 2000; echo "SHOT-END"
+    done
+    for txt in "$out"/raw/failure-*-app.txt; do
+      [ -e "$txt" ] || continue
+      echo "TREE-BEGIN $txt"; cut -c1-300 "$txt" | head -400; echo "TREE-END"
+    done
     convert "$out"
   done
 }
