@@ -299,7 +299,11 @@ final class ScreenshotTests: XCTestCase {
             format: "label IN %@ OR identifier == %@",
             ["Tastatur ausblenden", "Hide keyboard"], "dismissKey"
         )).firstMatch
-        if hide.exists { hide.tap() } else { keyboard.buttons.element(boundBy: keyboard.buttons.count - 1).tap() }
+        let key = hide.exists ? hide : keyboard.buttons.element(boundBy: keyboard.buttons.count - 1)
+        // The keyboard can be in the element tree while it sits below the
+        // screen's edge; tapping its key then fails the test.
+        guard key.isHittable else { return }
+        key.tap()
         sleep(1)
     }
 
