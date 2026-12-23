@@ -243,7 +243,12 @@ struct ContentView: View {
     }
 
     private func openNearby(_ station: NearbySelection) {
-        isSearchFocused = false
+        switch UserDefaults.standard.string(forKey: "HissiVerifyFocus") {
+        case "keep" where horizontalSizeClass == .regular: break
+        case "resign" where horizontalSizeClass == .regular:
+            UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+        default: isSearchFocused = false
+        }
         selection = nil
         nearby = station
         compactColumn = .detail

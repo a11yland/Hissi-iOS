@@ -125,9 +125,12 @@ final class ScreenshotTests: XCTestCase {
     // No motif, no shot: tapping a nearby station opens the station, its
     // elevators open on top, and the way back ends at the nearby list. A
     // station's only elevator opens right away.
-    func test08NearbyStation() {
+    func test08KeepFocus() { nearbyStation(focus: "keep") }
+    func test08ResignFocus() { nearbyStation(focus: "resign") }
+
+    private func nearbyStation(focus: String) {
         if hasDetailColumn {
-            launch()
+            launch(["-HissiVerifyFocus", focus])
             waitForFavorites()
             toolbarButton("nearbyButton").tap()
         } else {
@@ -139,14 +142,21 @@ final class ScreenshotTests: XCTestCase {
         if hasDetailColumn { hideIPadKeyboard() } else { dismissKeyboard() }
 
         // Twice: the way back must leave a state the next tap can push from.
+<<<<<<< HEAD
         for round in 1...2 {
-            snap("09-before-\(round)")
+            snap("09-\(focus)-before-\(round)")
             tap(app.buttons.matching(identifier: "nearbyStation.broken").firstMatch, "nearby station")
             sleep(2)
-            snap("09-tapped-\(round)")
+            snap("09-\(focus)-tapped-\(round)")
             let station = app.descendants(matching: .any)["stationView"]
             require(station, "station view")
-            snap("09-station")
+            snap("09-\(focus)-station")
+=======
+        for _ in 1...2 {
+            tap(app.buttons.matching(identifier: "nearbyStation.broken").firstMatch, "nearby station")
+            let station = app.descendants(matching: .any)["stationView"]
+            require(station, "station view")
+>>>>>>> origin/main
             tap(station.buttons.matching(identifier: "elevatorRow.broken").firstMatch, "station's broken elevator")
             require(app.buttons["detailMap"], "detail map", timeout: 20)
             goBack()
@@ -154,7 +164,10 @@ final class ScreenshotTests: XCTestCase {
             if !hasDetailColumn {
                 goBack()
                 require(nearbyHeader, "nearby stations after going back")
-                snap("11-back")
+<<<<<<< HEAD
+                snap("11-\(focus)-back")
+=======
+>>>>>>> origin/main
             }
         }
 
@@ -162,8 +175,11 @@ final class ScreenshotTests: XCTestCase {
         tap(app.buttons.matching(identifier: "nearbyStation.unknown").firstMatch, "station with one elevator")
         require(app.buttons["detailMap"], "detail of the only elevator", timeout: 20)
         XCTAssertFalse(app.descendants(matching: .any)["stationView"].exists)
+<<<<<<< HEAD
         sleep(3)
-        snap("10-only-elevator")
+        snap("10-\(focus)-only-elevator")
+=======
+>>>>>>> origin/main
         if !hasDetailColumn {
             goBack()
             require(nearbyHeader, "nearby stations after the only elevator")
