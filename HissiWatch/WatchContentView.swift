@@ -18,15 +18,19 @@ enum WatchRoute: Hashable {
 }
 
 struct WatchContentView: View {
-    @StateObject private var sync = WatchSync()
+    @ObservedObject private var sync = WatchSync.shared
     @StateObject private var service = WatchElevatorService()
+    @Environment(\.scenePhase) private var scenePhase
     // Type-erased on purpose: the nearby screen pushes its own station
     // values from inside the stack (WatchNearbyView), which a typed path
     // couldn't hold next to the elevator ids.
     @State private var path = NavigationPath()
 
     private var elevators: [MonitoredElevator] {
-        sync.received ?? service.elevators
+        // The push decides which elevators, the newer check their status —
+        // otherwise an old push would hide what the watch just fetched.
+        guard let received = sync.received else { return service.elevators }
+        return ElevatorMirror.adopting(service.elevators, into: received)
     }
 
     var body: some View {
@@ -86,6 +90,12 @@ struct WatchContentView: View {
         }
         .task {
             await service.refresh()
+        }
+        // `.task` runs once per launch; the app often stays in memory for
+        // hours, and coming back to it has to check again.
+        .onChange(of: scenePhase) { _, phase in
+            guard phase == .active else { return }
+            Task { await service.refresh() }
         }
         // The nearby complication's tap lands here (cold start included):
         // replace whatever is pushed, the user asked for one screen.

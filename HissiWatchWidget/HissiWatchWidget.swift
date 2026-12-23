@@ -33,7 +33,10 @@ private func fetchAllElevators() async -> [MonitoredElevator] {
        Date().timeIntervalSince(checked) < RefreshInterval.cacheReuseSeconds {
         return cached
     }
-    let (updated, _) = await ElevatorRefresher.refreshAll(cached)
+    let (refreshed, _) = await ElevatorRefresher.refreshAll(cached)
+    // Read again: a push may have changed the favorites while the request was
+    // out, and writing the old list back would undo it.
+    let updated = ElevatorMirror.adopting(refreshed: refreshed, of: cached, into: ElevatorCache.load())
     ElevatorCache.save(updated)
     return updated
 }
