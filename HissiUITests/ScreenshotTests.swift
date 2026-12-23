@@ -139,8 +139,11 @@ final class ScreenshotTests: XCTestCase {
         if hasDetailColumn { hideIPadKeyboard() } else { dismissKeyboard() }
 
         // Twice: the way back must leave a state the next tap can push from.
-        for _ in 1...2 {
+        for round in 1...2 {
+            snap("09-before-\(round)")
             tap(app.buttons.matching(identifier: "nearbyStation.broken").firstMatch, "nearby station")
+            sleep(2)
+            snap("09-tapped-\(round)")
             let station = app.descendants(matching: .any)["stationView"]
             require(station, "station view")
             snap("09-station")
