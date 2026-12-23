@@ -33,7 +33,10 @@ private func fetchAllElevators() async -> [MonitoredElevator] {
        Date().timeIntervalSince(checked) < RefreshInterval.cacheReuseSeconds {
         return cached
     }
-    let (updated, _) = await ElevatorRefresher.refreshAll(cached)
+    let (refreshed, _) = await ElevatorRefresher.refreshAll(cached)
+    // Read again: a push may have changed the favorites while the request was
+    // out, and writing the old list back would undo it.
+    let updated = ElevatorMirror.adopting(refreshed: refreshed, of: cached, into: ElevatorCache.load())
     ElevatorCache.save(updated)
     return updated
 }
@@ -72,13 +75,16 @@ struct LiftEntry: TimelineEntry {
 
 struct Provider: TimelineProvider {
     func placeholder(in context: Context) -> LiftEntry {
-        LiftEntry(date: .now, elevators: previewElevators(showBroken: true))
+        LiftEntry(date: .now, elevators: previewElevators(showBroken: false))
     }
 
     func getSnapshot(in context: Context, completion: @escaping (LiftEntry) -> Void) {
-        // Snapshot must render fast: preview data in the gallery, otherwise the
-        // mirrored cache — no network round-trip. getTimeline does the live fetch.
-        let elevators = context.isPreview ? previewElevators(showBroken: true) : ElevatorCache.load()
+        // Snapshot must render fast: the mirrored cache, no network round-trip.
+        // getTimeline does the live fetch. The face editor gets sample data
+        // only while there is nothing real to show, and never a sample
+        // disruption: next to the user's own favorites it reads as a real one.
+        let cached = ElevatorCache.load()
+        let elevators = context.isPreview && cached.isEmpty ? previewElevators(showBroken: false) : cached
         completion(LiftEntry(
             date: .now,
             elevators: StatusExpiry.apply(elevators, asOf: .now),

@@ -64,7 +64,11 @@ a snapshot of the favorites list via WatchConnectivity `updateApplicationContext
 (latest state only, delivered opportunistically). The watch has **no favorites of
 its own** — `WatchSync.decode()` mirrors the payload into the watch's own
 `ElevatorCache` and reloads the complications, which is why the complications read
-the cache rather than favorites.
+the cache rather than favorites. The watch app and the complications also check
+the statuses themselves and write them into that mirror. `ElevatorMirror` (pure)
+settles who wins: the push decides membership and order, the newer `lastChecked`
+decides the status — WatchConnectivity replays the last push on every activation,
+and an old one must not bring back a disruption that is over.
 
 ## Where each UI gets its data
 
@@ -72,8 +76,8 @@ the cache rather than favorites.
 |---------------|------------------------------------------|----------------------------------|
 | iOS app       | `FavoritesStore` (authoritative)         | live                             |
 | iOS widget    | `FavoritesStore` directly (same container) | instant (`reloadAllTimelines`) |
-| Watch app     | `received` from WatchConnectivity, else mirrored cache | once the sync lands  |
-| Complications | mirrored `ElevatorCache` (not favorites) | after sync + `reloadAllTimelines` |
+| Watch app     | `received` from WatchConnectivity with newer own checks on top, else mirrored cache | once the sync lands; own check on every activation |
+| Complications | mirrored `ElevatorCache` (not favorites) | after sync or the watch app's own check + `reloadAllTimelines` |
 
 The **order** of that list is decided once, on write: `FavoritesStore` keeps the
 favorites in the order the user sees (`FavoritesOrdering`, pure) — broken first
