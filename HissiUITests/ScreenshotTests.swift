@@ -137,6 +137,7 @@ final class ScreenshotTests: XCTestCase {
             tap(app.buttons.matching(identifier: "nearbyStation.broken").firstMatch, "nearby station")
             let station = app.descendants(matching: .any)["stationView"]
             require(station, "station view")
+            snap("09-station")
             tap(station.buttons.matching(identifier: "elevatorRow.broken").firstMatch, "station's broken elevator")
             require(app.buttons["detailMap"], "detail map", timeout: 20)
             goBack()
@@ -144,6 +145,7 @@ final class ScreenshotTests: XCTestCase {
             if !hasDetailColumn {
                 goBack()
                 require(nearbyHeader, "nearby stations after going back")
+                snap("11-back")
             }
         }
 
@@ -151,6 +153,8 @@ final class ScreenshotTests: XCTestCase {
         tap(app.buttons.matching(identifier: "nearbyStation.unknown").firstMatch, "station with one elevator")
         require(app.buttons["detailMap"], "detail of the only elevator", timeout: 20)
         XCTAssertFalse(app.descendants(matching: .any)["stationView"].exists)
+        sleep(3)
+        snap("10-only-elevator")
         if !hasDetailColumn {
             goBack()
             require(nearbyHeader, "nearby stations after the only elevator")
