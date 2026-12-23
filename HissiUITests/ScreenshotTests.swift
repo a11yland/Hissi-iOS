@@ -1,6 +1,7 @@
 import XCTest
 
-// The App Store screenshots, one test per motif — reproducible per release,
+// The App Store screenshots, one test per motif (plus one navigation check
+// that shoots nothing) — reproducible per release,
 // device and language. Run via scripts/screenshots.sh, which prepares the
 // simulator (clean status bar, Alexanderplatz as location, language) and
 // passes SCREENSHOT_DIR; without that variable the shots only land in the
@@ -117,6 +118,50 @@ final class ScreenshotTests: XCTestCase {
         waitForFavorites()
         fillDetailColumn()
         snap("07-large-text")
+    }
+
+    // MARK: - Navigation
+
+    // No motif, no shot: tapping a nearby station opens the station, its
+    // elevators open on top, and the way back ends at the nearby list. A
+    // station's only elevator opens right away.
+    func test08NearbyStation() {
+        launch(["-HissiDemoOpen", "nearby"])
+        allowLocation()
+        let nearbyHeader = app.descendants(matching: .any)["nearbyHeader"]
+        require(nearbyHeader, "nearby stations", timeout: 30)
+        if hasDetailColumn { hideIPadKeyboard() } else { dismissKeyboard() }
+
+        // Twice: the way back must leave a state the next tap can push from.
+        for _ in 1...2 {
+            tap(app.buttons.matching(identifier: "nearbyStation.broken").firstMatch, "nearby station")
+            let station = app.descendants(matching: .any)["stationView"]
+            require(station, "station view")
+            tap(station.buttons.matching(identifier: "elevatorRow.broken").firstMatch, "station's broken elevator")
+            require(app.buttons["detailMap"], "detail map", timeout: 20)
+            goBack()
+            require(station, "station view after going back")
+            if !hasDetailColumn {
+                goBack()
+                require(nearbyHeader, "nearby stations after going back")
+            }
+        }
+
+        // Schillingstraße: one elevator, status unknown in the demo data.
+        tap(app.buttons.matching(identifier: "nearbyStation.unknown").firstMatch, "station with one elevator")
+        require(app.buttons["detailMap"], "detail of the only elevator", timeout: 20)
+        XCTAssertFalse(app.descendants(matching: .any)["stationView"].exists)
+        if !hasDetailColumn {
+            goBack()
+            require(nearbyHeader, "nearby stations after the only elevator")
+        }
+    }
+
+    // The detail column's back button is the last bar's first one.
+    private func goBack() {
+        let bars = app.navigationBars
+        bars.element(boundBy: bars.count - 1).buttons.firstMatch.tap()
+        sleep(1)
     }
 
     // MARK: - Device capabilities

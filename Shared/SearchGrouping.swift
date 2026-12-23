@@ -61,6 +61,51 @@ nonisolated enum SearchGrouping {
         }
     }
 
+    // The elevators behind one "In der Nähe" row, grouped like a search
+    // result — what tapping the row opens. Which elevators, and what each is
+    // (name, networks, coordinates), comes from the catalog records the row
+    // was built from: a targeted status answer carries no transport modes, so
+    // grouping by it would move elevators between the network sections when it
+    // lands. Only the status and what explains it come from `fresh`.
+    //
+    // The row's status leads. Where the details belong to another status —
+    // after a failed refresh the row is unknown (NearbyStations.afterRefresh)
+    // while the record still says "außer Betrieb" — they are dropped.
+    static func station(
+        _ station: NearbyStations.Station,
+        records: [String: AccessibilityCloudClient.Equipment],
+        fresh: [String: AccessibilityCloudClient.Equipment] = [:]
+    ) -> StationGroup {
+        let elevators = station.elevators.compactMap { elevator -> AccessibilityCloudClient.Equipment? in
+            guard let record = records[elevator.id] else { return nil }
+            let source = fresh[elevator.id] ?? record
+            let details = source.isWorking == elevator.isWorking ? source : nil
+            return AccessibilityCloudClient.Equipment(
+                id: record.id,
+                inventoryId: record.inventoryId,
+                stationId: record.stationId,
+                stationName: record.stationName,
+                stationNetworks: record.stationNetworks,
+                description: record.description,
+                isWorking: elevator.isWorking,
+                lastUpdate: details?.lastUpdate,
+                statusSince: details?.statusSince,
+                sourceName: record.sourceName,
+                organizationName: record.organizationName,
+                stateExplanation: details?.stateExplanation,
+                latitude: record.latitude,
+                longitude: record.longitude,
+                fastaEquipmentNumber: record.fastaEquipmentNumber,
+                brokenliftsIndex: record.brokenliftsIndex,
+                region: record.region
+            )
+        }
+        return StationGroup(
+            station: StationSearchResult(stationId: station.name, name: station.name),
+            sections: networkSections(elevators)
+        )
+    }
+
     private static func networkSections(_ items: [AccessibilityCloudClient.Equipment]) -> [NetworkSection] {
         Dictionary(grouping: items) { equipment in
             TransitNetwork.classify(
@@ -87,17 +132,22 @@ nonisolated enum SearchGrouping {
     ) -> [RegionGroup] {
         regions.map { region in
             var region = region
-            region.stations = region.stations.map { station in
-                var station = station
-                station.sections = station.sections.map { section in
-                    var section = section
-                    section.elevators = section.elevators.map { $0.id == id ? elevator : $0 }
-                    return section
-                }
-                return station
-            }
+            region.stations = region.stations.map { replacing($0, id: id, with: elevator) }
             return region
         }
+    }
+
+    // The same swap within one station (the station view).
+    static func replacing(
+        _ station: StationGroup, id: String, with elevator: MonitoredElevator
+    ) -> StationGroup {
+        var station = station
+        station.sections = station.sections.map { section in
+            var section = section
+            section.elevators = section.elevators.map { $0.id == id ? elevator : $0 }
+            return section
+        }
+        return station
     }
 
     private static func monitored(_ equipment: AccessibilityCloudClient.Equipment) -> MonitoredElevator {

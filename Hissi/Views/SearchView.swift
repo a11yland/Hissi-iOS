@@ -49,16 +49,8 @@ struct SearchResultsList: View {
                                 }
                                 ForEach(section.elevators) { elevator in
                                     let row = DetailSelection(elevator: elevator, fromSearch: true)
-                                    NavigationLink(value: row) {
-                                        HStack(spacing: 8) {
-                                            ElevatorRowView(elevator: elevator)
-                                            FavoriteStar(isFavorite: service.isFavorite(elevator.id)) {
-                                                service.toggleFavorite(elevator)
-                                            }
-                                        }
-                                    }
-                                    .accessibilityIdentifier("elevatorRow.\(ElevatorStatus(isWorking: elevator.isWorking))")
-                                    .selectedRowMarker(selection == row)
+                                    ElevatorResultRow(row: row, service: service)
+                                        .selectedRowMarker(selection == row)
                                 }
                             }
                         } header: {
@@ -73,9 +65,30 @@ struct SearchResultsList: View {
     }
 }
 
+// One elevator with its favorite star, opening the elevator's detail — in the
+// search results and in the station view.
+struct ElevatorResultRow: View {
+    let row: DetailSelection
+    @ObservedObject var service: ElevatorMonitorService
+
+    private var elevator: MonitoredElevator { row.elevator }
+
+    var body: some View {
+        NavigationLink(value: row) {
+            HStack(spacing: 8) {
+                ElevatorRowView(elevator: elevator)
+                FavoriteStar(isFavorite: service.isFavorite(elevator.id)) {
+                    service.toggleFavorite(elevator)
+                }
+            }
+        }
+        .accessibilityIdentifier("elevatorRow.\(ElevatorStatus(isWorking: elevator.isWorking))")
+    }
+}
+
 // Subtle banner while the shown results are the instant (possibly stale)
 // phase and the live refresh is still pending.
-private struct RefreshingNotice: View {
+struct RefreshingNotice: View {
     var body: some View {
         HStack(spacing: 8) {
             ProgressView()
@@ -148,8 +161,9 @@ private struct StationHeader: View {
     }
 }
 
-// Subheader row separating the networks inside an S+U station's card.
-private struct NetworkSubheader: View {
+// Subheader row separating the networks inside an S+U station's card
+// (search results and station view).
+struct NetworkSubheader: View {
     let network: TransitNetwork
 
     var body: some View {

@@ -305,4 +305,92 @@ import Testing
         #expect(after == NearbyStations.restated(before, with: fresh))
         #expect(after[0].elevators.map(\.isWorking) == [false, true])
     }
+
+    // MARK: - Station view
+
+    private func record(
+        _ id: String,
+        description: String,
+        networks: Set<TransitNetwork> = [],
+        isWorking: Bool?,
+        reason: String? = nil,
+        since: Date? = nil
+    ) -> AccessibilityCloudClient.Equipment {
+        AccessibilityCloudClient.Equipment(
+            id: id, stationId: "1", stationName: "A", stationNetworks: networks,
+            description: description, isWorking: isWorking, lastUpdate: since, statusSince: since,
+            stateExplanation: reason, latitude: 52.52, longitude: 13.41
+        )
+    }
+
+    private func nearest(_ records: [AccessibilityCloudClient.Equipment]) throws -> NearbyStations.Station {
+        try #require(NearbyStations.nearest(toLatitude: 52.52, longitude: 13.41, in: records).first)
+    }
+
+    // Tapping a row opens exactly the elevators it counted, grouped like the
+    // search results.
+    @Test func stationGroupsTheRowsElevatorsByNetwork() throws {
+        let records = [
+            record("1", description: "Bahnsteig S-Bahn", isWorking: true),
+            record("2", description: "Bahnsteig U8", isWorking: false, reason: "Defekt"),
+            record("3", description: "Bahnsteig U8", isWorking: nil),
+        ]
+        let station = try nearest(records)
+        let group = SearchGrouping.station(station, records: Dictionary(uniqueKeysWithValues: records.map { ($0.id, $0) }))
+
+        #expect(group.station.name == "A")
+        #expect(group.networks == [.uBahn, .sBahn])
+        #expect(group.sections[0].elevators.map(\.id) == ["2", "3"])
+        #expect(group.sections[0].elevators.map(\.isWorking) == [false, nil])
+        #expect(group.sections[0].elevators[0].stateExplanation == "Defekt")
+        #expect(group.sections[1].elevators.map(\.id) == ["1"])
+    }
+
+    // A targeted answer has no transport modes: it changes the status and its
+    // reason, never the section the elevator sits in.
+    @Test func freshStatusDoesNotMoveElevatorsBetweenSections() throws {
+        let since = Date(timeIntervalSince1970: 1_000_000)
+        let records = ["1": record("1", description: "Straße", networks: [.sBahn], isWorking: true)]
+        let before = try nearest(Array(records.values))
+        let fresh = ["1": record("1", description: "Straße", isWorking: false, reason: "Defekt", since: since)]
+        let after = NearbyStations.afterRefresh([before], with: fresh)[0]
+
+        let group = SearchGrouping.station(after, records: records, fresh: fresh)
+        #expect(group.networks == SearchGrouping.station(before, records: records).networks)
+        let elevator = try #require(group.sections.first?.elevators.first)
+        #expect(elevator.isWorking == false)
+        #expect(elevator.stateExplanation == "Defekt")
+        #expect(elevator.statusSince == since)
+    }
+
+    // After a failed refresh the row is unknown; the snapshot's reason and
+    // dates belong to a status that is no longer shown.
+    @Test func failedRefreshDropsTheSnapshotsDetails() throws {
+        let since = Date(timeIntervalSince1970: 1_000_000)
+        let records = ["1": record("1", description: "Straße", isWorking: false, reason: "Defekt", since: since)]
+        let station = NearbyStations.afterRefresh([try nearest(Array(records.values))], with: [:])[0]
+
+        let elevator = try #require(
+            SearchGrouping.station(station, records: records).sections.first?.elevators.first
+        )
+        #expect(elevator.isWorking == nil)
+        #expect(elevator.stateExplanation == nil)
+        #expect(elevator.statusSince == nil)
+        #expect(elevator.lastUpdated == nil)
+    }
+
+    // What the detail fetched goes back into the station's row.
+    @Test func replacingUpdatesOneElevatorOfTheStation() throws {
+        let records = [
+            "1": record("1", description: "Straße", isWorking: true),
+            "2": record("2", description: "Straße", isWorking: true),
+        ]
+        let group = SearchGrouping.station(try nearest([records["1"]!, records["2"]!]), records: records)
+        var broken = try #require(group.sections.first?.elevators.first)
+        broken.isWorking = false
+
+        let after = SearchGrouping.replacing(group, id: "1", with: broken)
+        #expect(after.sections.flatMap(\.elevators).map(\.id) == ["1", "2"])
+        #expect(after.sections.flatMap(\.elevators).map(\.isWorking) == [false, true])
+    }
 }
