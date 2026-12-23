@@ -2,7 +2,7 @@ import SwiftUI
 
 // "In der Nähe" block on the recents screen: a priming button until the
 // user opts in, then the stations within walking distance (on-device sort
-// over the catalog snapshot) as tappable rows that run the station search.
+// over the catalog snapshot) as tappable rows that open the station.
 // The radius is said out loud in the header, so an empty list reads as
 // "nothing within reach" rather than as a failure.
 //
@@ -13,9 +13,14 @@ import SwiftUI
 // suggestion, not a core flow.
 struct NearbyStationsSection: View {
     @ObservedObject var location: LocationProvider
-    let onSelect: (String) -> Void
+    let onSelect: (NearbySelection) -> Void
 
     @State private var stations: [NearbyStations.Station] = []
+    // What the rows were built from: the catalog records by id, the last
+    // status answer on top, and when that answer came.
+    @State private var records: [String: AccessibilityCloudClient.Equipment] = [:]
+    @State private var fresh: [String: AccessibilityCloudClient.Equipment] = [:]
+    @State private var refreshedAt: Date?
     // Phase 1 has landed for the current fix — before that an empty list is
     // "not loaded yet", not "nothing within reach".
     @State private var hasLoaded = false
@@ -77,7 +82,7 @@ struct NearbyStationsSection: View {
                     }
                     ForEach(stations) { station in
                         Button {
-                            onSelect(station.name)
+                            onSelect(selection(for: station))
                         } label: {
                             NearbyStationRow(station: station)
                         }
@@ -157,6 +162,15 @@ struct NearbyStationsSection: View {
         }
     }
 
+    private func selection(for station: NearbyStations.Station) -> NearbySelection {
+        NearbySelection(
+            station: station,
+            records: records.filter { id, _ in station.elevators.contains { $0.id == id } },
+            fresh: fresh,
+            refreshedAt: refreshedAt
+        )
+    }
+
     private func load(latitude: Double, longitude: Double) async {
         // Phase 1, instant: names, distances and whatever statuses the
         // snapshot carries. On the very first launch there is no snapshot yet
@@ -168,6 +182,13 @@ struct NearbyStationsSection: View {
         let nearby = NearbyStations.nearest(
             toLatitude: latitude, longitude: longitude, in: catalog
         )
+        let shownIds = NearbyStations.elevatorIds(of: nearby)
+        records = Dictionary(
+            catalog.filter { shownIds.contains($0.id) }.map { ($0.id, $0) },
+            uniquingKeysWith: { first, _ in first }
+        )
+        fresh = [:]
+        refreshedAt = nil
         withAnimation {
             stations = nearby
             hasLoaded = true
@@ -181,13 +202,13 @@ struct NearbyStationsSection: View {
         defer {
             if !Task.isCancelled { withAnimation { isRefreshingStatus = false } }
         }
-        let fresh = await EquipmentCatalog.shared.equipment(
-            for: NearbyStations.elevatorIds(of: nearby)
-        )
+        let answer = await EquipmentCatalog.shared.equipment(for: shownIds)
         guard !Task.isCancelled else { return }
+        fresh = answer
+        refreshedAt = answer.isEmpty ? nil : Date()
         // A failed request leaves the rows unknown rather than at the
         // snapshot's possibly old status.
-        withAnimation { stations = NearbyStations.afterRefresh(nearby, with: fresh) }
+        withAnimation { stations = NearbyStations.afterRefresh(nearby, with: answer) }
     }
 }
 

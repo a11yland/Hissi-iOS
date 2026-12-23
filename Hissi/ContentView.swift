@@ -19,8 +19,8 @@ struct ContentView: View {
     // Lets the empty favorites state open the search (and with it the nearby
     // block) from a button — the field itself is system-provided.
     @State private var isSearchPresented = false
-    // Tapping a nearby station or recent search fills the field; the keyboard
-    // has done its job by then and would cover the result.
+    // Tapping a recent search fills the field, tapping a nearby station opens
+    // it; the keyboard has done its job by then and would cover the result.
     @FocusState private var isSearchFocused: Bool
     // Welcome on first launch, "Was ist neu" once per curated release.
     @State private var onboarding: WelcomeGate.Sheet?
@@ -28,6 +28,13 @@ struct ContentView: View {
     // regular (iPhone Duo's inner display, iPad, Mac); collapsed into a push
     // on a compact width, where clearing it is the back navigation.
     @State private var selection: DetailSelection?
+    // The station opened from "In der Nähe", in the same column. Never
+    // together with `selection`: opening one replaces the other.
+    @State private var nearby: NearbySelection?
+    // Which column a compact width shows. The List pushes its own selection;
+    // the nearby rows sit outside any List, so opening one asks for the
+    // detail column here, and the system writes the way back.
+    @State private var compactColumn: NavigationSplitViewColumn = .sidebar
     // Both columns from the start: the list is the app's home. The system's
     // sidebar toggle stays — removing it also took the search field off the
     // iPad's bar.
@@ -45,7 +52,7 @@ struct ContentView: View {
     private var isDark: Bool { (appearance.colorScheme ?? colorScheme) == .dark }
 
     var body: some View {
-        NavigationSplitView(columnVisibility: $columnVisibility) {
+        NavigationSplitView(columnVisibility: $columnVisibility, preferredCompactColumn: $compactColumn) {
             // The search field itself is provided by the system: on iOS 26 iPhone
             // `.searchable` renders as a bottom-aligned Liquid Glass bar. `isSearching`
             // (read inside SearchableContent) drives the favorites/recents/results mode.
@@ -57,7 +64,8 @@ struct ContentView: View {
                 query: $query,
                 isSearchFocused: $isSearchFocused,
                 selection: $selection,
-                listShowsFavorites: $listShowsFavorites
+                listShowsFavorites: $listShowsFavorites,
+                openNearby: openNearby
             )
             .toolbar {
                 if !actionsInDetail { listActions }
@@ -75,6 +83,17 @@ struct ContentView: View {
         }
         .onChange(of: horizontalSizeClass) { _, sizeClass in
             if sizeClass != .regular { actionsInDetail = false }
+            // Back in the list on the compact width: the station that was
+            // left must not reappear beside it.
+            if sizeClass == .regular, compactColumn == .sidebar { nearby = nil }
+        }
+        .onChange(of: selection) { _, selection in
+            if selection != nil { nearby = nil }
+            // Side by side nothing is pushed; this is what a later fold to
+            // the compact width shows. There the List drives the column.
+            if horizontalSizeClass == .regular {
+                compactColumn = selection != nil || nearby != nil ? .detail : .sidebar
+            }
         }
         .sheet(isPresented: $showsLiveStatus) {
             LiveStatusSheet(service: service, liveStatus: liveStatus)
@@ -182,6 +201,10 @@ struct ContentView: View {
             // A fresh view per elevator: the map camera and the
             // street-level scene are state seeded from the elevator.
             .id(selection)
+        } else if let nearby {
+            nearbyDetail(nearby)
+                // A fresh stack per tap: it starts at the station again.
+                .id(nearby.id)
         } else {
             ContentUnavailableView {
                 Label("Kein Aufzug ausgewählt", systemImage: "hand.tap")
@@ -194,6 +217,36 @@ struct ContentView: View {
                 if actionsInDetail { listActions }
             }
         }
+    }
+
+    // A stack of its own, so an elevator opened from the station leads back to
+    // the station. A station's only elevator is shown right away — a list of
+    // one would just be another tap.
+    private func nearbyDetail(_ nearby: NearbySelection) -> some View {
+        NavigationStack {
+            if let only = nearby.onlyElevator {
+                ElevatorDetailView(
+                    elevator: only,
+                    service: service,
+                    location: location,
+                    listActions: actionsInDetail ? listActions : nil
+                )
+            } else {
+                StationView(
+                    nearby: nearby,
+                    service: service,
+                    location: location,
+                    listActions: actionsInDetail ? listActions : nil
+                )
+            }
+        }
+    }
+
+    private func openNearby(_ station: NearbySelection) {
+        isSearchFocused = false
+        selection = nil
+        nearby = station
+        compactColumn = .detail
     }
 
     private var listActions: ListActions {
@@ -228,6 +281,7 @@ private struct SearchableContent: View {
     var isSearchFocused: FocusState<Bool>.Binding
     @Binding var selection: DetailSelection?
     @Binding var listShowsFavorites: Bool
+    let openNearby: (NearbySelection) -> Void
 
     @Environment(\.isSearching) private var isSearching
     @State private var showsAbout = false
@@ -541,11 +595,7 @@ private struct SearchableContent: View {
     private var recentsContent: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 28) {
-                NearbyStationsSection(location: location) { name in
-                    query = name
-                    recents.add(name)
-                    isSearchFocused.wrappedValue = false
-                }
+                NearbyStationsSection(location: location, onSelect: openNearby)
                 RecentSearchChips(recents: recents) { term in
                     query = term
                     recents.add(term)
