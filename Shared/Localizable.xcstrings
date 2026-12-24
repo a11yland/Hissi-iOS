@@ -817,6 +817,16 @@
         }
       }
     },
+    "Favoriten anzeigen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show favorites"
+          }
+        }
+      }
+    },
     "Fertig" : {
       "localizations" : {
         "en" : {

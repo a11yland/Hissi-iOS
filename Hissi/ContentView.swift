@@ -65,6 +65,7 @@ struct ContentView: View {
                 isSearchFocused: $isSearchFocused,
                 selection: $selection,
                 listShowsFavorites: $listShowsFavorites,
+                isSideBySide: horizontalSizeClass == .regular,
                 openNearby: openNearby
             )
             .toolbar {
@@ -281,9 +282,17 @@ private struct SearchableContent: View {
     var isSearchFocused: FocusState<Bool>.Binding
     @Binding var selection: DetailSelection?
     @Binding var listShowsFavorites: Bool
+    // Passed in: inside the sidebar the size class is the column's own.
+    let isSideBySide: Bool
     let openNearby: (NearbySelection) -> Void
 
     @Environment(\.isSearching) private var isSearching
+    @Environment(\.dismissSearch) private var dismissSearch
+    // Side by side the system ends an empty search on any tap outside the
+    // field, a nearby row included: the list would fall back to the favorites
+    // beside the station just opened. So there the recents screen stays until
+    // its own close button is used.
+    @State private var keepsRecents = false
     @State private var showsAbout = false
     // VoiceOver focus in the favorites list, by elevator id — set after a
     // removal so focus doesn't fall to wherever the system puts it.
@@ -291,10 +300,14 @@ private struct SearchableContent: View {
     @AccessibilityFocusState private var focusedFavorite: String?
     private static let emptyFavoritesFocus = "favorites.empty"
 
+    // VoiceOver focus on the headline — set after closing the recents screen,
+    // whose close button goes away with it.
+    @AccessibilityFocusState private var isHeadlineFocused: Bool
+
     private enum Mode { case favorites, recents, results }
     private var mode: Mode {
         if !query.trimmingCharacters(in: .whitespaces).isEmpty { return .results }
-        if isSearching { return .recents }
+        if isSearching || (isSideBySide && keepsRecents) { return .recents }
         return .favorites
     }
 
@@ -312,7 +325,10 @@ private struct SearchableContent: View {
             // and left-aligned like a large title, but outside the scroll
             // view, so it stays put while the list moves under it (a system
             // large title would collapse into the bar instead).
-            headline
+            HStack(alignment: .top, spacing: 8) {
+                headline
+                if mode == .recents { closeRecentsButton }
+            }
                 .padding(.horizontal, 16)
                 .padding(.top, 4)
                 .padding(.bottom, 8)
@@ -326,6 +342,13 @@ private struct SearchableContent: View {
             // The recents' bulk delete, pinned right above the search field
             // so a long list never hides it.
             .safeAreaInset(edge: .bottom) { bottomAction }
+            .onChange(of: isSearching) { _, isSearching in
+                if isSearching { keepsRecents = isSideBySide }
+            }
+            // On a compact width the search stays open by itself.
+            .onChange(of: isSideBySide) { _, isSideBySide in
+                keepsRecents = isSideBySide && isSearching
+            }
             .onChange(of: mode == .favorites, initial: true) { _, isFavorites in
                 listShowsFavorites = isFavorites
             }
@@ -380,6 +403,29 @@ private struct SearchableContent: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
+    // The way back to the favorites. In every layout: side by side the system
+    // offers none, and on the iPhone its cancel button sits at the bottom,
+    // away from the headline, and is easy to miss.
+    private var closeRecentsButton: some View {
+        Button {
+            keepsRecents = false
+            dismissSearch()
+            // Deferred until the favorites are up, as in removeFavorite.
+            Task {
+                try? await Task.sleep(for: .milliseconds(500))
+                isHeadlineFocused = true
+            }
+        } label: {
+            Image(systemName: "xmark")
+                .font(.body.weight(.semibold))
+                // 44 pt — WCAG 2.5.5 (AAA) target size.
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+        }
+        .accessibilityLabel("Favoriten anzeigen")
+        .accessibilityIdentifier("closeRecentsButton")
+    }
+
     // A refresh couldn't reach some favorites: a fixed line under the
     // headline — outside the list, so it never covers a row and stays put
     // while the list scrolls — saying how many and how old their status is.
@@ -414,6 +460,7 @@ private struct SearchableContent: View {
         Text(title)
             .font(.largeTitle.weight(.bold))
             .accessibilityAddTraits(.isHeader)
+            .accessibilityFocused($isHeadlineFocused)
     }
 
     @ViewBuilder

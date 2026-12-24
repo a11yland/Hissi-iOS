@@ -161,6 +161,9 @@ final class ScreenshotTests: XCTestCase {
             goBack()
             require(nearbyHeader, "nearby stations after the only elevator")
         }
+        // The nearby list stays until it is closed, then the favorites are back.
+        tap(app.buttons["closeRecentsButton"], "close button of the nearby list")
+        waitForFavorites()
     }
 
     // The detail column's back button is the last bar's first one.
