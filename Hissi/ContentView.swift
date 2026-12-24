@@ -327,7 +327,7 @@ private struct SearchableContent: View {
             // large title would collapse into the bar instead).
             HStack(alignment: .top, spacing: 8) {
                 headline
-                if mode == .recents, isSideBySide { closeRecentsButton }
+                if mode == .recents { closeRecentsButton }
             }
                 .padding(.horizontal, 16)
                 .padding(.top, 4)
@@ -345,7 +345,7 @@ private struct SearchableContent: View {
             .onChange(of: isSearching) { _, isSearching in
                 if isSearching { keepsRecents = isSideBySide }
             }
-            // On a compact width the system's own cancel button leads back.
+            // On a compact width the search stays open by itself.
             .onChange(of: isSideBySide) { _, isSideBySide in
                 keepsRecents = isSideBySide && isSearching
             }
@@ -403,7 +403,9 @@ private struct SearchableContent: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    // The way back to the favorites where the recents screen stays by itself.
+    // The way back to the favorites. In every layout: side by side the system
+    // offers none, and on the iPhone its cancel button sits at the bottom,
+    // away from the headline, and is easy to miss.
     private var closeRecentsButton: some View {
         Button {
             keepsRecents = false
