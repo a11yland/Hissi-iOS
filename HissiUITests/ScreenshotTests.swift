@@ -160,6 +160,10 @@ final class ScreenshotTests: XCTestCase {
         if !hasDetailColumn {
             goBack()
             require(nearbyHeader, "nearby stations after the only elevator")
+        } else {
+            // Side by side the nearby list stays until it is closed.
+            tap(app.buttons["closeRecentsButton"], "close button of the nearby list")
+            waitForFavorites()
         }
     }
 
