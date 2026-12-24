@@ -139,8 +139,10 @@ final class ScreenshotTests: XCTestCase {
         if hasDetailColumn { hideIPadKeyboard() } else { dismissKeyboard() }
 
         // Twice: the way back must leave a state the next tap can push from.
-        for _ in 1...2 {
+        for round in 1...2 {
             tap(app.buttons.matching(identifier: "nearbyStation.broken").firstMatch, "nearby station")
+            sleep(2)
+            snap("09-tapped-\(round)")
             let station = app.descendants(matching: .any)["stationView"]
             require(station, "station view")
             tap(station.buttons.matching(identifier: "elevatorRow.broken").firstMatch, "station's broken elevator")
@@ -164,6 +166,7 @@ final class ScreenshotTests: XCTestCase {
             // Side by side the nearby list stays until it is closed.
             tap(app.buttons["closeRecentsButton"], "close button of the nearby list")
             waitForFavorites()
+            snap("11-closed")
         }
     }
 

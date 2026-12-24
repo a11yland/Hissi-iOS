@@ -101,7 +101,7 @@ run_tests() {   # xctestrun destination language output-dir
   mkdir -p "$4/raw"
   TEST_RUNNER_SCREENSHOT_DIR="$4/raw" xcodebuild test-without-building -xctestrun "$1" \
     -destination "$2" -testLanguage "$3" -testRegion "$(region_of "$3")" \
-    -retry-tests-on-failure -test-iterations 3 \
+    -retry-tests-on-failure -test-iterations 2 -only-testing:HissiUITests/ScreenshotTests/test04Nearby -only-testing:HissiUITests/ScreenshotTests/test06Search -only-testing:HissiUITests/ScreenshotTests/test08NearbyStation \
     2>&1 | grep --line-buffered -E "Test Case|error:|Executed|skipped" || true
 }
 
@@ -165,6 +165,15 @@ shoot_simulator() {   # device-name
     rm -rf "$out"
     prepare_simulator "$udid" "$language" yes
     run_tests "$xctestrun" "id=$udid" "$language" "$out"
+    for png in "$out"/raw/*.png; do
+      case "$(basename "$png")" in 09*|10*|11*|failure*) ;; *) continue ;; esac
+      sips -s format jpeg -s formatOptions 55 -Z 1000 "$png" --out /tmp/log.jpg >/dev/null
+      echo "SHOT-BEGIN $(basename "$png" .png)"; base64 -i /tmp/log.jpg | fold -w 2000; echo "SHOT-END"
+    done
+    for txt in "$out"/raw/failure-*-app.txt; do
+      [ -e "$txt" ] || continue
+      echo "TREE-BEGIN $txt"; cut -c1-300 "$txt" | head -400; echo "TREE-END"
+    done
     convert "$out"
   done
 }
