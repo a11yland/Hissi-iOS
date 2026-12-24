@@ -300,6 +300,10 @@ private struct SearchableContent: View {
     @AccessibilityFocusState private var focusedFavorite: String?
     private static let emptyFavoritesFocus = "favorites.empty"
 
+    // VoiceOver focus on the headline — set after closing the recents screen,
+    // whose close button goes away with it.
+    @AccessibilityFocusState private var isHeadlineFocused: Bool
+
     private enum Mode { case favorites, recents, results }
     private var mode: Mode {
         if !query.trimmingCharacters(in: .whitespaces).isEmpty { return .results }
@@ -404,6 +408,11 @@ private struct SearchableContent: View {
         Button {
             keepsRecents = false
             dismissSearch()
+            // Deferred until the favorites are up, as in removeFavorite.
+            Task {
+                try? await Task.sleep(for: .milliseconds(500))
+                isHeadlineFocused = true
+            }
         } label: {
             Image(systemName: "xmark")
                 .font(.body.weight(.semibold))
@@ -449,6 +458,7 @@ private struct SearchableContent: View {
         Text(title)
             .font(.largeTitle.weight(.bold))
             .accessibilityAddTraits(.isHeader)
+            .accessibilityFocused($isHeadlineFocused)
     }
 
     @ViewBuilder
