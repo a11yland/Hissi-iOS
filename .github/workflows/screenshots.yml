@@ -4,6 +4,13 @@ on:
 permissions:
   contents: read
 jobs:
+  test:
+    runs-on: macos-26-intel
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - run: cp Secrets.example.swift Shared/Secrets.swift
+      - run: swift test --package-path HissiTests 2>&1 | tail -40; exit ${PIPESTATUS[0]}
   verify:
     runs-on: xcode-27
     timeout-minutes: 60
@@ -14,9 +21,6 @@ jobs:
         run: |
           xcode=$(ls -d /Applications/Xcode_27*.app | sort -V | tail -1)
           echo "DEVELOPER_DIR=$xcode/Contents/Developer" >> "$GITHUB_ENV"
-      - name: Unit tests
-        if: ${{ !cancelled() }}
-        run: swift test --package-path HissiTests 2>&1 | tail -40; exit ${PIPESTATUS[0]}
       - name: Build iOS
         if: ${{ !cancelled() }}
         run: |
