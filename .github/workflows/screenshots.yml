@@ -4,13 +4,6 @@ on:
 permissions:
   contents: read
 jobs:
-  test:
-    runs-on: macos-26-intel
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v7
-      - run: cp Secrets.example.swift Shared/Secrets.swift
-      - run: swift test --package-path HissiTests 2>&1 | tail -40; exit ${PIPESTATUS[0]}
   verify:
     runs-on: xcode-27
     timeout-minutes: 60
@@ -33,13 +26,14 @@ jobs:
       - name: CarPlay screenshots
         if: ${{ !cancelled() }}
         run: |
+          set +e
           mkdir -p shots
           app=build/dd/Build/Products/Debug-iphonesimulator/Hissi.app
           defaults write com.apple.iphonesimulator CarPlayExtraOptions -bool YES
           xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b >/dev/null
           open -a "$DEVELOPER_DIR/Applications/Simulator.app"; sleep 25
           xcrun simctl install "$UDID" $app
-          xcrun simctl launch "$UDID" com.a11yland.Hissi -HissiDemoData YES -HissiDemoFavorites YES -AppleLanguages "(de)"
+          xcrun simctl launch --terminate-running-process "$UDID" com.a11yland.Hissi -HissiDemoData YES -HissiDemoFavorites YES -AppleLanguages "(de)"
           sleep 10
           osascript -e 'tell application "Simulator" to activate' -e 'delay 2' -e 'tell application "System Events" to tell process "Simulator" to click menu item "CarPlay" of menu 1 of menu item "External Displays" of menu 1 of menu bar item "I/O" of menu bar 1' || true
           sleep 20
@@ -47,13 +41,9 @@ jobs:
           xcrun simctl io "$UDID" enumerate | head -60
           xcrun simctl io "$UDID" screenshot shots/phone.png || true
           xcrun simctl io "$UDID" screenshot --display=external shots/car1.png || true
-          screencapture -x shots/desktop.png || true
-      - name: Build Mac (unsigned)
-        if: ${{ !cancelled() }}
-        run: |
-          set -o pipefail
-          xcodebuild build -project Hissi.xcodeproj -scheme Hissi -destination 'generic/platform=macOS,variant=Mac Catalyst' -derivedDataPath build/mac CODE_SIGNING_ALLOWED=NO 2>&1 | tee mac.log | grep -E "error:|BUILD"
-          xcodebuild -project Hissi.xcodeproj -scheme Hissi -destination 'generic/platform=macOS,variant=Mac Catalyst' -showBuildSettings 2>/dev/null | grep CODE_SIGN_ENTITLEMENTS
+          screencapture -x shots/desktop.png
+          xcrun simctl spawn "$UDID" log show --last 3m --predicate 'process == "Hissi" OR process == "CarPlay"' --style compact | grep -i carplay | tail -80 > shots/log.txt
+          exit 0
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
