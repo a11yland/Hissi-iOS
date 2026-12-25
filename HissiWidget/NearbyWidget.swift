@@ -191,6 +191,7 @@ private func accessibleRow(_ station: NearbyStations.Station) -> String {
 
 struct NearbyWidgetEntryView: View {
     @Environment(\.widgetFamily) private var family
+    @Environment(\.redactionReasons) private var redactionReasons
     let entry: NearbyWidgetEntry
 
     private var stations: [NearbyStations.Station]? {
@@ -211,7 +212,12 @@ struct NearbyWidgetEntryView: View {
             case .preview, .stations:
                 let stations = stations ?? []
                 switch family {
-                case .systemSmall: NearbyWidgetSmallView(stations: stations)
+                case .systemSmall:
+                    if redactionReasons.contains(.placeholder) {
+                        WidgetPlaceholderView(title: "In der Nähe")
+                    } else {
+                        NearbyWidgetSmallView(stations: stations)
+                    }
                 case .systemLarge: NearbyWidgetListView(stations: stations, size: .large)
                 default:           NearbyWidgetListView(stations: stations, size: .medium)
                 }
@@ -390,6 +396,16 @@ struct NearbyWidget: Widget {
 // HissiWidgetGround — the widget preview canvas can't remove it itself.
 #Preview("Nearby small ohne Hintergrund") {
     NearbyWidgetEntryView(entry: NearbyWidgetEntry(date: .now, state: .preview))
+        .frame(width: 170, height: 170)
+        .environment(\.colorScheme, .dark)
+        .background(.black)
+}
+
+// What HomeView's widget picker shows (WidgetPlaceholderView). The canvas has
+// no widget family here, so the view is previewed directly.
+#Preview("Nearby small Platzhalter ohne Hintergrund") {
+    WidgetPlaceholderView(title: "In der Nähe")
+        .redacted(reason: .placeholder)
         .frame(width: 170, height: 170)
         .environment(\.colorScheme, .dark)
         .background(.black)
