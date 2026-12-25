@@ -101,6 +101,29 @@ struct WidgetAllClearView: View {
     }
 }
 
+// systemSmall while the system redacts it as a placeholder: HomeView's widget
+// picker shows iPhone widgets that way, not with the gallery snapshot, and the
+// grey bars all but vanish on its black ground. The mark and the widget's name
+// stay visible instead. Never sample statuses here: the same placeholder can
+// stand on the Home Screen until the first timeline arrives, where "2 außer
+// Betrieb" would be a false report.
+struct WidgetPlaceholderView: View {
+    let title: LocalizedStringKey
+
+    var body: some View {
+        VStack(spacing: 10) {
+            WidgetMark(height: 40)
+            Text(title)
+                .font(.subheadline.weight(.semibold))
+                .multilineTextAlignment(.center)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .unredacted()
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(title))
+    }
+}
+
 private func statusLabel(_ working: Bool?) -> String {
     ElevatorStatus(isWorking: working).shortLabel
 }
@@ -216,9 +239,19 @@ private func previewElevators(showBroken: Bool) -> [MonitoredElevator] {
 // MARK: - Views
 
 struct HissiWidgetSmallView: View {
+    @Environment(\.redactionReasons) private var redactionReasons
     let entry: LiftEntry
 
     var body: some View {
+        if redactionReasons.contains(.placeholder) {
+            WidgetPlaceholderView(title: "Aufzug-Status")
+                .hissiWidgetBackground()
+        } else {
+            tile
+        }
+    }
+
+    private var tile: some View {
         Group {
             if entry.summary.verdict == .allWorking {
                 // Nothing to count: the mark grows and the verdict is the
@@ -593,6 +626,15 @@ struct HissiFavoritesWidget: Widget {
 // The widget preview canvas can't remove the background itself.
 #Preview("Small ohne Hintergrund") {
     HissiWidgetSmallView(entry: LiftEntry(date: .now, elevators: previewElevators(showBroken: true)))
+        .frame(width: 170, height: 170)
+        .environment(\.colorScheme, .dark)
+        .background(.black)
+}
+
+// What HomeView's widget picker shows.
+#Preview("Small Platzhalter ohne Hintergrund") {
+    HissiWidgetSmallView(entry: LiftEntry(date: .now, elevators: previewElevators(showBroken: true)))
+        .redacted(reason: .placeholder)
         .frame(width: 170, height: 170)
         .environment(\.colorScheme, .dark)
         .background(.black)
