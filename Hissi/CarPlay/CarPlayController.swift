@@ -190,7 +190,7 @@ final class CarPlayController {
         }
         interfaceController.presentTemplate(
             CPAlertTemplate(
-                titleVariants: [String(localized: "Karten ließ sich nicht öffnen.")],
+                titleVariants: [String(localized: "Apple Karten ließ sich nicht öffnen.")],
                 actions: [dismiss]
             ),
             animated: true,

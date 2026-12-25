@@ -993,12 +993,12 @@
     "Karte" : {
 
     },
-    "Karten ließ sich nicht öffnen." : {
+    "Apple Karten ließ sich nicht öffnen." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Maps could not be opened."
+            "value" : "Apple Maps could not be opened."
           }
         }
       }
