@@ -960,6 +960,26 @@
         }
       }
     },
+    "Im Umkreis von %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Within %@"
+          }
+        }
+      }
+    },
+    "In deiner Nähe" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Near you"
+          }
+        }
+      }
+    },
     "In der Nähe" : {
       "localizations" : {
         "en" : {

@@ -1,32 +1,54 @@
 import SwiftUI
 
-// Recent searches as tappable chips (replaces the plain list rows) in the
-// same bordered, 44 pt style as the nearby button, so the screen's targets
-// are one size. Tap re-runs the search; long-press offers deletion — the bulk
-// path is the "Letzte Suchen löschen" button ContentView pins above the
-// search field. A plain section: the recents screen (ContentView) owns the
-// surrounding scroll view, so the nearby suggestions can sit above.
+// Recent searches as tappable chips in one bordered, 44 pt style, so the
+// screen's targets are one size. Tap re-runs the search; long-press offers
+// deletion. The section is all the search shows before a query is typed
+// (FR17a): collapsed by default — ContentView holds the state and collapses
+// it again whenever the search opens or a search runs —, and the bulk delete
+// "Letzte Suchen löschen" belongs to it, so it is hidden while collapsed.
 struct RecentSearchChips: View {
     @ObservedObject var recents: RecentSearchesStore
+    @Binding var isExpanded: Bool
     let onSelect: (String) -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        // The system's disclosure: its header is the toggle and tells
+        // VoiceOver whether the section is collapsed or expanded.
+        DisclosureGroup(isExpanded: $isExpanded) {
+            VStack(alignment: .leading, spacing: 12) {
+                if recents.searches.isEmpty {
+                    NoticeCard(text: "Deine letzten Suchbegriffe erscheinen hier.", systemImage: "clock.arrow.circlepath")
+                } else {
+                    FlowLayout(spacing: 8) {
+                        ForEach(recents.searches, id: \.self) { term in
+                            chip(term)
+                        }
+                    }
+                    Button {
+                        recents.clear()
+                    } label: {
+                        Label("Letzte Suchen löschen", systemImage: "trash")
+                    }
+                    .buttonStyle(.bordered)
+                    // 44 pt tall — WCAG 2.5.5 (AAA) target size; the default
+                    // bordered control is ~30 pt.
+                    .controlSize(.large)
+                    .accessibilityIdentifier("clearRecentSearches")
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.top, 8)
+        } label: {
             Text("Letzte Suchen")
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(Color.hissiTextSecondary)
+                // 44 pt tall — WCAG 2.5.5 (AAA) target size.
+                .frame(minHeight: 44)
                 // Section title: reachable through the VoiceOver rotor.
                 .accessibilityAddTraits(.isHeader)
-
-            if recents.searches.isEmpty {
-                NoticeCard(text: "Deine letzten Suchbegriffe erscheinen hier.", systemImage: "clock.arrow.circlepath")
-            } else {
-                FlowLayout(spacing: 8) {
-                    ForEach(recents.searches, id: \.self) { term in
-                        chip(term)
-                    }
-                }
-            }
+                // On the header alone: on the group it would replace the
+                // identifiers of everything inside.
+                .accessibilityIdentifier("recentSearches")
         }
     }
 
@@ -96,5 +118,5 @@ private struct FlowLayout: Layout {
 }
 
 #Preview {
-    RecentSearchChips(recents: RecentSearchesStore()) { _ in }
+    RecentSearchChips(recents: RecentSearchesStore(), isExpanded: .constant(true)) { _ in }
 }

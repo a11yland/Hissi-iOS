@@ -27,6 +27,11 @@ struct StationGroup: Identifiable, Equatable {
     var id: String { station.stationId }
 
     var networks: [TransitNetwork] { sections.map(\.network) }
+
+    // The logos in the station's title (FR2): none where the station spans
+    // several networks — there each network group carries its own, and the
+    // title would only repeat them.
+    var titleNetworks: [TransitNetwork] { sections.count > 1 ? [] : networks }
 }
 
 // Top level of the results: Berlin before Brandenburg. The header is only
