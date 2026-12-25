@@ -1,6 +1,8 @@
 import Foundation
 
-enum RefreshInterval {
+// nonisolated: plain constants read from nonisolated rules (LiveStatusRules,
+// StatusExpiry) while the targets default actor isolation to MainActor.
+nonisolated enum RefreshInterval {
     static let minutes: Int = 30
     static let seconds: TimeInterval = TimeInterval(minutes * 60)
 
