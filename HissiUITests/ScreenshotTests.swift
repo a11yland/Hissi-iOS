@@ -79,9 +79,6 @@ final class ScreenshotTests: XCTestCase {
         allowLocation()
         require(app.descendants(matching: .any)["nearbyHeader"], "nearby stations", timeout: 30)
         require(app.buttons.matching(identifier: "nearbyStation.broken").firstMatch, "nearby rows")
-        // On the iPad the drag that dismisses the keyboard closes the whole
-        // search; its keyboard has a key of its own for that.
-        if hasDetailColumn { hideIPadKeyboard() } else { dismissKeyboard() }
         snap("05-nearby")
     }
 
@@ -136,7 +133,10 @@ final class ScreenshotTests: XCTestCase {
         allowLocation()
         let nearbyHeader = app.descendants(matching: .any)["nearbyHeader"]
         require(nearbyHeader, "nearby stations", timeout: 30)
-        if hasDetailColumn { hideIPadKeyboard() } else { dismissKeyboard() }
+        // A screen of its own (FR19a): no search field in focus, no recent
+        // searches.
+        XCTAssertFalse(app.keyboards.firstMatch.exists)
+        XCTAssertFalse(app.descendants(matching: .any)["recentSearches"].exists)
 
         // Twice: the way back must leave a state the next tap can push from.
         for _ in 1...2 {
@@ -162,8 +162,43 @@ final class ScreenshotTests: XCTestCase {
             require(nearbyHeader, "nearby stations after the only elevator")
         }
         // The nearby list stays until it is closed, then the favorites are back.
-        tap(app.buttons["closeRecentsButton"], "close button of the nearby list")
+        tap(app.buttons["closeNearbyButton"], "close button of the nearby list")
         waitForFavorites()
+    }
+
+    // No motif, no shot: before a query is typed the search shows the recent
+    // searches only, collapsed, with their bulk delete hidden; a search
+    // collapses them again (FR17a).
+    func test09RecentSearches() {
+        launch()
+        waitForFavorites()
+        search("Alexanderplatz")
+        require(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "elevatorRow.")).firstMatch, "search results", timeout: 30)
+        clearSearchField()
+
+        let clear = app.buttons["clearRecentSearches"]
+        for _ in 1...2 {
+            let toggle = app.descendants(matching: .any).matching(identifier: "recentSearches").firstMatch
+            require(toggle, "recent searches")
+            XCTAssertFalse(clear.exists, "collapsed: no bulk delete")
+            XCTAssertFalse(app.descendants(matching: .any)["nearbyHeader"].exists)
+            tap(toggle, "recent searches header")
+            require(clear, "bulk delete of the expanded recent searches")
+            // Running a search and coming back collapses them again.
+            tap(app.buttons["Alexanderplatz"], "recent search")
+            require(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "elevatorRow.")).firstMatch, "search results", timeout: 30)
+            clearSearchField()
+        }
+    }
+
+    private func clearSearchField() {
+        let field = app.searchFields.firstMatch
+        let clear = field.buttons.firstMatch
+        if clear.waitForExistence(timeout: 3) { clear.tap() } else {
+            field.tap()
+            field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 30))
+        }
+        sleep(1)
     }
 
     // The detail column's back button is the last bar's first one.
@@ -276,38 +311,6 @@ final class ScreenshotTests: XCTestCase {
         let focused = XCTNSPredicateExpectation(predicate: NSPredicate(format: "hasKeyboardFocus == true"), object: field)
         if XCTWaiter.wait(for: [focused], timeout: 5) != .completed { field.tap() }
         field.typeText(term + "\n")
-    }
-
-    // The keyboard would cover half the shot; a drag towards it dismisses
-    // it interactively (the return key is disabled on an empty query).
-    private func dismissKeyboard() {
-        guard app.keyboards.firstMatch.waitForExistence(timeout: 2) else { return }
-        let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3))
-        let to = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9))
-        from.press(forDuration: 0.1, thenDragTo: to)
-        sleep(1)
-        if app.keyboards.firstMatch.exists {
-            // Fallback: a swipe on the scroll view itself.
-            let scroll = app.collectionViews.count > 0 ? app.collectionViews.firstMatch : app.scrollViews.firstMatch
-            if scroll.exists { scroll.swipeDown(); sleep(1) }
-        }
-    }
-
-    // The iPad keyboard's "hide" key (bottom right) — lowers the keyboard
-    // and keeps the search open.
-    private func hideIPadKeyboard() {
-        let keyboard = app.keyboards.firstMatch
-        guard keyboard.waitForExistence(timeout: 2) else { return }
-        let hide = keyboard.buttons.matching(NSPredicate(
-            format: "label IN %@ OR identifier == %@",
-            ["Tastatur ausblenden", "Hide keyboard"], "dismissKey"
-        )).firstMatch
-        let key = hide.exists ? hide : keyboard.buttons.element(boundBy: keyboard.buttons.count - 1)
-        // The keyboard can be in the element tree while it sits below the
-        // screen's edge; tapping its key then fails the test.
-        guard key.isHittable else { return }
-        key.tap()
-        sleep(1)
     }
 
     // The location prompt comes from SpringBoard (absent once granted).

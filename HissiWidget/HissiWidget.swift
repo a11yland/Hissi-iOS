@@ -525,6 +525,12 @@ struct HissiWidgetEntryView: View {
     let entry: LiftEntry
 
     var body: some View {
+        // A tap opens the favorites, with the list visible (FR23).
+        content.widgetURL(AppDeepLink.favorites.url)
+    }
+
+    @ViewBuilder
+    private var content: some View {
         switch family {
         case .accessoryCircular:
             HissiAccessoryCircularView(entry: entry)

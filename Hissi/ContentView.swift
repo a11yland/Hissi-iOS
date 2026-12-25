@@ -16,12 +16,20 @@ struct ContentView: View {
     @Environment(\.colorScheme) private var colorScheme
 
     @State private var query = ""
-    // Lets the empty favorites state open the search (and with it the nearby
-    // block) from a button — the field itself is system-provided.
+    // The field itself is system-provided; the binding lets a widget's tap
+    // close a search that was left open.
     @State private var isSearchPresented = false
-    // Tapping a recent search fills the field, tapping a nearby station opens
-    // it; the keyboard has done its job by then and would cover the result.
+    // Tapping a recent search fills the field; the keyboard has done its job
+    // by then and would cover the result.
     @FocusState private var isSearchFocused: Bool
+    // The nearby screen (FR19a): a mode of the list of its own, not a part of
+    // the search. Opened by the nearby button and the nearby widget.
+    @State private var showsNearby = false
+    // Side by side the system ends an empty search on any tap outside the
+    // field, the recent searches' own header included: the list would fall
+    // back to the favorites under the finger. So there the search screen
+    // stays until its own close button is used.
+    @State private var keepsRecents = false
     // Welcome on first launch, "Was ist neu" once per curated release.
     @State private var onboarding: WelcomeGate.Sheet?
     // The elevator in the detail column. Side by side wherever the width is
@@ -63,6 +71,8 @@ struct ContentView: View {
                 location: location,
                 query: $query,
                 isSearchFocused: $isSearchFocused,
+                showsNearby: $showsNearby,
+                keepsRecents: $keepsRecents,
                 selection: $selection,
                 listShowsFavorites: $listShowsFavorites,
                 isSideBySide: horizontalSizeClass == .regular,
@@ -106,14 +116,7 @@ struct ContentView: View {
         .preferredColorScheme(appearance.colorScheme)
         .onAppear {
             onboarding = OnboardingState.pendingSheet()
-            if DemoMode.launchLink == .nearby {
-                showNearby()
-                // Screenshot runs: the keyboard would cover half the shot.
-                Task {
-                    try? await Task.sleep(for: .seconds(1))
-                    isSearchFocused = false
-                }
-            }
+            if let link = DemoMode.launchLink { open(link) }
         }
         .sheet(item: $onboarding) { sheet in
             switch sheet {
@@ -180,10 +183,10 @@ struct ContentView: View {
             }
             AccessibilityNotification.Announcement(message).post()
         }
-        // The nearby widget's tap: same as the nearby button.
+        // A widget's tap opens the list it shows (FR23).
         .onOpenURL { url in
-            guard AppDeepLink(url) == .nearby else { return }
-            showNearby()
+            guard let link = AppDeepLink(url) else { return }
+            open(link)
         }
     }
 
@@ -262,12 +265,44 @@ struct ContentView: View {
         )
     }
 
-    // Nearby lives on the recents screen, i.e. behind the search field:
-    // locate first (prompting if needed), then present the search so the
-    // block is on screen when the fix lands.
+    private func open(_ link: AppDeepLink) {
+        switch link {
+        case .favorites: showFavorites()
+        case .nearby:    showNearby()
+        }
+    }
+
+    // Locate first (prompting if needed), so the fix is on its way when the
+    // nearby screen comes up.
     private func showNearby() {
         location.locate()
-        isSearchPresented = true
+        leaveSearch()
+        showsNearby = true
+        showList()
+    }
+
+    private func showFavorites() {
+        leaveSearch()
+        showsNearby = false
+        showList()
+    }
+
+    private func leaveSearch() {
+        query = ""
+        keepsRecents = false
+        isSearchPresented = false
+    }
+
+    // The list is on screen afterwards (FR23): side by side the sidebar comes
+    // back if the user had hidden it, on a compact width a pushed detail
+    // gives way.
+    private func showList() {
+        columnVisibility = .all
+        if horizontalSizeClass != .regular {
+            selection = nil
+            nearby = nil
+            compactColumn = .sidebar
+        }
     }
 }
 
@@ -280,6 +315,9 @@ private struct SearchableContent: View {
     @ObservedObject var location: LocationProvider
     @Binding var query: String
     var isSearchFocused: FocusState<Bool>.Binding
+    @Binding var showsNearby: Bool
+    // Owned by ContentView, which also clears it for a widget's tap.
+    @Binding var keepsRecents: Bool
     @Binding var selection: DetailSelection?
     @Binding var listShowsFavorites: Bool
     // Passed in: inside the sidebar the size class is the column's own.
@@ -288,11 +326,12 @@ private struct SearchableContent: View {
 
     @Environment(\.isSearching) private var isSearching
     @Environment(\.dismissSearch) private var dismissSearch
-    // Side by side the system ends an empty search on any tap outside the
-    // field, a nearby row included: the list would fall back to the favorites
-    // beside the station just opened. So there the recents screen stays until
-    // its own close button is used.
-    @State private var keepsRecents = false
+    // The recent searches start collapsed and collapse again whenever the
+    // list changes its mode: the search opens, a search runs (FR17a).
+    @State private var recentsExpanded = false
+    // Mirrored from the nearby rows: the headline is what the UI tests wait
+    // on, and it only counts as settled once the status request is back.
+    @State private var nearbyIsRefreshing = false
     @State private var showsAbout = false
     // VoiceOver focus in the favorites list, by elevator id — set after a
     // removal so focus doesn't fall to wherever the system puts it.
@@ -300,23 +339,32 @@ private struct SearchableContent: View {
     @AccessibilityFocusState private var focusedFavorite: String?
     private static let emptyFavoritesFocus = "favorites.empty"
 
-    // VoiceOver focus on the headline — set after closing the recents screen,
-    // whose close button goes away with it.
+    // VoiceOver focus on the headline — set after closing the nearby or the
+    // search screen, whose close button goes away with it.
     @AccessibilityFocusState private var isHeadlineFocused: Bool
 
-    private enum Mode { case favorites, recents, results }
+    // `.recents` is the search screen before a query is typed; `.nearby` a
+    // screen of its own, never part of the search.
+    private enum Mode { case favorites, nearby, recents, results }
     private var mode: Mode {
         if !query.trimmingCharacters(in: .whitespaces).isEmpty { return .results }
+        if showsNearby { return .nearby }
         if isSearching || (isSideBySide && keepsRecents) { return .recents }
         return .favorites
     }
 
     private var title: String {
         switch mode {
-        case .favorites: String(localized: "Favoriten")
-        case .recents:   String(localized: "Letzte Suchen")
-        case .results:   String(localized: "Suche")
+        case .favorites:          String(localized: "Favoriten")
+        case .nearby:             String(localized: "In deiner Nähe")
+        case .recents, .results:  String(localized: "Suche")
         }
+    }
+
+    // "1 km", localized like the row distances.
+    private var nearbyRadiusLabel: String {
+        Measurement(value: NearbyStations.walkingRadiusMeters, unit: UnitLength.meters)
+            .formatted(.measurement(width: .abbreviated, usage: .road))
     }
 
     var body: some View {
@@ -327,7 +375,7 @@ private struct SearchableContent: View {
             // large title would collapse into the bar instead).
             HStack(alignment: .top, spacing: 8) {
                 headline
-                if mode == .recents { closeRecentsButton }
+                if mode == .nearby || mode == .recents { closeButton }
             }
                 .padding(.horizontal, 16)
                 .padding(.top, 4)
@@ -339,12 +387,13 @@ private struct SearchableContent: View {
             }
             content
         }
-            // The recents' bulk delete, pinned right above the search field
-            // so a long list never hides it.
-            .safeAreaInset(edge: .bottom) { bottomAction }
             .onChange(of: isSearching) { _, isSearching in
-                if isSearching { keepsRecents = isSideBySide }
+                guard isSearching else { return }
+                keepsRecents = isSideBySide
+                // Opening the search leaves the nearby screen.
+                showsNearby = false
             }
+            .onChange(of: mode) { recentsExpanded = false }
             // On a compact width the search stays open by itself.
             .onChange(of: isSideBySide) { _, isSideBySide in
                 keepsRecents = isSideBySide && isSearching
@@ -403,12 +452,14 @@ private struct SearchableContent: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    // The way back to the favorites. In every layout: side by side the system
-    // offers none, and on the iPhone its cancel button sits at the bottom,
-    // away from the headline, and is easy to miss.
-    private var closeRecentsButton: some View {
+    // The way back to the favorites, from the nearby screen and from the
+    // search before a query is typed. In every layout: side by side the
+    // system offers none, and on the iPhone its cancel button sits at the
+    // bottom, away from the headline, and is easy to miss.
+    private var closeButton: some View {
         Button {
             keepsRecents = false
+            showsNearby = false
             dismissSearch()
             // Deferred until the favorites are up, as in removeFavorite.
             Task {
@@ -423,7 +474,7 @@ private struct SearchableContent: View {
                 .contentShape(Rectangle())
         }
         .accessibilityLabel("Favoriten anzeigen")
-        .accessibilityIdentifier("closeRecentsButton")
+        .accessibilityIdentifier(mode == .nearby ? "closeNearbyButton" : "closeSearchButton")
     }
 
     // A refresh couldn't reach some favorites: a fixed line under the
@@ -456,11 +507,29 @@ private struct SearchableContent: View {
         .accessibilityIdentifier("refreshFailureNotice")
     }
 
+    // The nearby screen names its radius right below the title (FR19a), so an
+    // empty list reads as "nothing within reach" rather than as a failure.
+    // Title and radius are one heading.
     private var headlineTitle: some View {
-        Text(title)
-            .font(.largeTitle.weight(.bold))
-            .accessibilityAddTraits(.isHeader)
-            .accessibilityFocused($isHeadlineFocused)
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title)
+                .font(.largeTitle.weight(.bold))
+            if mode == .nearby {
+                Text("Im Umkreis von \(nearbyRadiusLabel)")
+                    .font(.subheadline)
+                    .foregroundStyle(Color.hissiTextSecondary)
+            }
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isHeader)
+        .accessibilityFocused($isHeadlineFocused)
+        .accessibilityIdentifier(headlineIdentifier)
+    }
+
+    // The UI tests wait for the settled nearby screen.
+    private var headlineIdentifier: String {
+        guard mode == .nearby else { return "listHeadline" }
+        return nearbyIsRefreshing ? "nearbyHeader.refreshing" : "nearbyHeader"
     }
 
     @ViewBuilder
@@ -470,27 +539,6 @@ private struct SearchableContent: View {
                 .font(.caption)
                 .foregroundStyle(Color.hissiTextSecondary)
         }
-    }
-
-    @ViewBuilder
-    private var bottomAction: some View {
-        if mode == .recents, !recents.searches.isEmpty {
-            pinnedAction("Letzte Suchen löschen", systemImage: "trash") { recents.clear() }
-        }
-    }
-
-    private func pinnedAction(_ title: LocalizedStringKey, systemImage: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Label(title, systemImage: systemImage)
-        }
-        .buttonStyle(.bordered)
-        // 44 pt tall — WCAG 2.5.5 (AAA) target size; the default bordered
-        // control is ~30 pt.
-        .controlSize(.large)
-        .padding(.horizontal, 16)
-        .padding(.vertical, 8)
-        .frame(maxWidth: .infinity)
-        .background(Color.hissiBackground)
     }
 
     // Move-by-one, offered to assistive technologies in place of the drag.
@@ -543,6 +591,7 @@ private struct SearchableContent: View {
     private var content: some View {
         switch mode {
         case .favorites: favoritesContent
+        case .nearby:    nearbyContent
         case .recents:   recentsContent
         case .results:   SearchResultsList(search: search, service: service, selection: $selection, query: query)
         }
@@ -637,17 +686,30 @@ private struct SearchableContent: View {
         }
     }
 
-    // MARK: - Recent searches & nearby
+    // MARK: - Nearby
 
+    // The nearby stations only (FR19a).
+    private var nearbyContent: some View {
+        ScrollView {
+            NearbyStationsSection(
+                location: location,
+                isRefreshingStatus: $nearbyIsRefreshing,
+                onSelect: openNearby
+            )
+            .padding()
+        }
+    }
+
+    // MARK: - Recent searches
+
+    // The search before a query is typed: the recent searches, collapsed, and
+    // nothing else (FR17a).
     private var recentsContent: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 28) {
-                NearbyStationsSection(location: location, onSelect: openNearby)
-                RecentSearchChips(recents: recents) { term in
-                    query = term
-                    recents.add(term)
-                    isSearchFocused.wrappedValue = false
-                }
+            RecentSearchChips(recents: recents, isExpanded: $recentsExpanded) { term in
+                query = term
+                recents.add(term)
+                isSearchFocused.wrappedValue = false
             }
             .padding()
         }

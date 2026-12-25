@@ -76,7 +76,7 @@ struct ListActions: ToolbarContent {
             }
             .hissiVisibilityPriority(.high)
         }
-        // Opens the search with the nearby block and starts the location fix.
+        // Opens the nearby screen and starts the location fix.
         // With or without favorites — on an empty list it is one of the two
         // ways in.
         if showsFavoritesActions {

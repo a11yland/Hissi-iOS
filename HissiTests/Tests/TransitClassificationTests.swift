@@ -240,6 +240,17 @@ import Foundation
         #expect(pankow.sections[1].elevators.map(\.id) == ["s1"])
     }
 
+    // FR2: a station with several networks is titled by its name alone; a
+    // station with one network keeps that network's logo in the title.
+    @Test func titleCarriesLogosOnlyForASingleNetwork() throws {
+        let regions = SearchGrouping.group(pankowMixed)
+        let pankow = try #require(regions.first?.stations.first)
+        #expect(pankow.titleNetworks.isEmpty)
+        let bernau = try #require(regions.last?.stations.first)
+        #expect(bernau.sections.count == 1)
+        #expect(bernau.titleNetworks == bernau.networks)
+    }
+
     @Test func missingRegionFallsBackToNameHeuristic() throws {
         let regions = SearchGrouping.group([
             equipment(id: "k1", station: "U Klosterstraße",

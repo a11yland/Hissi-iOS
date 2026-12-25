@@ -2,7 +2,9 @@ import SwiftUI
 
 // Grouped search results: Berlin/Brandenburg sections (only when both are
 // present), one card per station, network subheaders inside stations that
-// span several networks (S+U), and an inline favorite toggle per elevator.
+// span several networks (S+U) — those are titled by their name alone, the
+// logos sit on the subheaders (FR2) —, and an inline favorite toggle per
+// elevator.
 // Driven by the shared SearchService; the search field lives in ContentView.
 struct SearchResultsList: View {
     @ObservedObject var search: SearchService
@@ -54,7 +56,7 @@ struct SearchResultsList: View {
                                 }
                             }
                         } header: {
-                            StationHeader(station: group.station, networks: group.networks, query: query)
+                            StationHeader(station: group.station, networks: group.titleNetworks, query: query)
                         }
                         .hissiRows()
                     }

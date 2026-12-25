@@ -102,6 +102,7 @@ struct WatchContentView: View {
         .onOpenURL { url in
             guard let link = AppDeepLink(url) else { return }
             switch link {
+            case .favorites: path = NavigationPath()
             case .nearby: path = NavigationPath([WatchRoute.nearby])
             }
         }

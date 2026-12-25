@@ -1,10 +1,9 @@
 import SwiftUI
 
-// "In der Nähe" block on the recents screen: a priming button until the
-// user opts in, then the stations within walking distance (on-device sort
-// over the catalog snapshot) as tappable rows that open the station.
-// The radius is said out loud in the header, so an empty list reads as
-// "nothing within reach" rather than as a failure.
+// The nearby screen's content (title and radius are the list's headline, in
+// ContentView): a priming button until the user opts in, then the stations
+// within walking distance (on-device sort over the catalog snapshot) as
+// tappable rows that open the station.
 //
 // Statuses land in two phases, like the search: the snapshot renders
 // instantly and may be stale or status-less (first launch previews from the
@@ -13,6 +12,9 @@ import SwiftUI
 // suggestion, not a core flow.
 struct NearbyStationsSection: View {
     @ObservedObject var location: LocationProvider
+    // The status request is out. Held by the screen, whose headline tells the
+    // UI tests when the rows have settled.
+    @Binding var isRefreshingStatus: Bool
     let onSelect: (NearbySelection) -> Void
 
     @State private var stations: [NearbyStations.Station] = []
@@ -24,17 +26,10 @@ struct NearbyStationsSection: View {
     // Phase 1 has landed for the current fix — before that an empty list is
     // "not loaded yet", not "nothing within reach".
     @State private var hasLoaded = false
-    @State private var isRefreshingStatus = false
-
-    // "1 km", localized like the row distances.
-    private var radiusLabel: String {
-        Measurement(value: NearbyStations.walkingRadiusMeters, unit: UnitLength.meters)
-            .formatted(.measurement(width: .abbreviated, usage: .road))
-    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            header
+            refreshNote
 
             switch location.state {
             case .idle:
@@ -99,50 +94,14 @@ struct NearbyStationsSection: View {
                 }
             }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .onAppear {
             // Permission already granted in an earlier session: no button
             // ceremony, locate straight away.
             if location.state == .idle, location.isAuthorized { location.locate() }
         }
-    }
-
-    // Title and radius are the section's heading (VoiceOver rotor); the
-    // refresh note is a separate element, so the heading reads the same
-    // whether or not a refresh is out. Each pair sits side by side while it
-    // fits and stacks at the larger text sizes instead of squeezing every
-    // text into a narrow column.
-    private var header: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                heading
-                refreshNote
-            }
-            VStack(alignment: .leading, spacing: 4) {
-                heading
-                refreshNote
-            }
-        }
-    }
-
-    private var heading: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(alignment: .firstTextBaseline, spacing: 8) { headingTexts }
-            VStack(alignment: .leading, spacing: 2) { headingTexts }
-        }
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(.isHeader)
-        // The screenshot test waits for the settled header.
-        .accessibilityIdentifier(isRefreshingStatus ? "nearbyHeader.refreshing" : "nearbyHeader")
-    }
-
-    @ViewBuilder
-    private var headingTexts: some View {
-        Text("In der Nähe")
-            .font(.subheadline.weight(.semibold))
-            .foregroundStyle(Color.hissiTextSecondary)
-        Text("bis \(radiusLabel) zu Fuß")
-            .font(.footnote)
-            .foregroundStyle(Color.hissiTextSecondary)
+        // Left while a request was out: nothing is refreshing any more.
+        .onDisappear { isRefreshingStatus = false }
     }
 
     // The shown statuses are the snapshot's and the refresh is still out —
