@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct ContentView: View {
-    @StateObject private var service = ElevatorMonitorService()
+    @StateObject private var service = ElevatorMonitorService.shared
     @StateObject private var search = SearchService()
     @StateObject private var recents = RecentSearchesStore()
     @StateObject private var location = LocationProvider()

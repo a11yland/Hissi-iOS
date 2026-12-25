@@ -877,6 +877,16 @@
         }
       }
     },
+    "Gespeicherte Stationen erscheinen hier." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saved stations appear here."
+          }
+        }
+      }
+    },
     "Gestörte Aufzüge zeigen, seit wann sie außer Betrieb sind – auch in Widgets und im Live-Status." : {
       "localizations" : {
         "en" : {
@@ -982,6 +992,16 @@
     },
     "Karte" : {
 
+    },
+    "Karten ließ sich nicht öffnen." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Maps could not be opened."
+          }
+        }
+      }
     },
     "Kartenausschnitt %@" : {
       "localizations" : {
@@ -1379,6 +1399,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rhineland-Palatinate"
+          }
+        }
+      }
+    },
+    "Route" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Directions"
           }
         }
       }

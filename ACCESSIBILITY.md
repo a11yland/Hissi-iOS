@@ -29,6 +29,7 @@ The **Accessibility Nutrition Labels** declared in App Store Connect claim Voice
 - Apple Watch with watchOS 10 or later, including complications and the Smart Stack
 - Home Screen and Lock Screen widgets, StandBy, Live Activity and Dynamic Island
 - App Shortcuts for Siri, Spotlight and the Shortcuts app
+- CarPlay: saved stations with their status, drawn by the system's templates
 - Languages: German (source) and English
 - Assistive technologies the code is written for: VoiceOver, Voice Control (iPhone/iPad), Switch Control (through the same accessibility actions), Dynamic Type including accessibility sizes, Dark Mode, Reduce Motion
 
@@ -44,6 +45,8 @@ Found in a code review and not yet covered by #5:
 
 - **Larger Text, target size and headings, not yet checked with assistive technology** ([#6](https://github.com/a11yland/Hissi/issues/6), [#7](https://github.com/a11yland/Hissi/issues/7), [#8](https://github.com/a11yland/Hissi/issues/8)). The code fixes have landed (stacking "In der Nähe" header, map actions as rows below the map at accessibility sizes, scrollable live status sheet and watch elevator page, 44 pt targets, section titles as headers) and the iPhone screens were rendered in the simulator at AX5; still open: AX5 on a device, the watch elevator page at the largest watch text size, and the VoiceOver rotor's "Headings" on the search screen ("In der Nähe", "Letzte Suchen", region and station headers).
 - **iPhone Duo, unverified**. Pose changes can't be scripted in the simulator, so the inner display (portrait and landscape) and the partially folded poses have only been checked by hand in Device Hub, never with VoiceOver; the outer display runs through the screenshot test. Not yet tracked as an issue.
+
+- **CarPlay, unverified with assistive technology**. The rows carry the status as shape and words (station first, then status) and "Aktualisieren" and "Route" are text buttons, but VoiceOver, the car's text size and a rotary knob have not been checked in a car. Not yet tracked as an issue.
 
 - **Station view from "In der Nähe", unverified with assistive technology**. The screen reuses the search results' rows, star and subheaders, and the navigation runs in a UI test; VoiceOver focus after opening it and after going back, and AX5, have not been checked on a device. Not yet tracked as an issue.
 

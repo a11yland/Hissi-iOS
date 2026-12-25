@@ -27,6 +27,7 @@ flowchart TB
             pcache["ElevatorCache 💾<br/>cachedMonitoredElevators"]
         end
         iwidget["iOS-Widget-Bundle<br/>„Aufzug-Status“: small / medium<br/>+ accessory* (Lock Screen)<br/>„Alle Favoriten“: large<br/>„In der Nähe“: small / medium / large"]
+        car["CarPlay<br/>saved stations, status, directions<br/>(same process, same service)"]
         live["Live Activity „Live-Status“<br/>Lock Screen + Dynamic Island<br/>(user-started, time-boxed)"]
 
         search -->|"add / toggle"| fstore
@@ -35,6 +36,7 @@ flowchart TB
         fstore -->|"reads directly"| iwidget
         favs -.->|"reloadAllTimelines"| iwidget
         favs -->|"start / update / end<br/>LiveActivityController"| live
+        favs <-->|"ElevatorMonitorService.shared"| car
     end
 
     subgraph watch["⌚️ Apple Watch (separate container!)"]
@@ -76,6 +78,7 @@ and an old one must not hide a newer status.
 |---------------|------------------------------------------|----------------------------------|
 | iOS app       | `FavoritesStore` (authoritative)         | live                             |
 | iOS widget    | `FavoritesStore` directly (same container) | instant (`reloadAllTimelines`) |
+| CarPlay       | `ElevatorMonitorService.shared`, the app's own state | live; own refresh every 10 min while on screen |
 | Watch app     | `received` from WatchConnectivity with newer own checks on top, else mirrored cache | once the sync lands; own check on every activation |
 | Complications | mirrored `ElevatorCache` (not favorites) | after sync or the watch app's own check + `reloadAllTimelines` |
 

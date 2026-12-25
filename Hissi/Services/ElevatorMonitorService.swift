@@ -4,6 +4,10 @@ import Combine
 
 @MainActor
 class ElevatorMonitorService: ObservableObject {
+    // One instance for the iPhone's window and the CarPlay scene: either can
+    // run without the other, and both show the same favorites and statuses.
+    static let shared = ElevatorMonitorService()
+
     @Published var elevators: [MonitoredElevator]
     @Published var isLoading = false
     // Favorites the last refresh could not reach. They keep the status they
@@ -41,7 +45,7 @@ class ElevatorMonitorService: ObservableObject {
     // mirror whatever order lands in the store.
     @Published private(set) var order: FavoritesOrder
 
-    init() {
+    private init() {
         FavoritesStore.migrateIfNeeded()
         FavoritesStore.removeLegacyFavoritesIfNeeded()
         FavoritesStore.backfillAddedAtIfNeeded()
