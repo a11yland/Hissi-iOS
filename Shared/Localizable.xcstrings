@@ -686,6 +686,16 @@
         }
       }
     },
+    "Die Suche und „In deiner Nähe“ haben jetzt je eine eigene Ansicht. Der Pfeil oben links bringt dich zurück zu deinen Favoriten." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search and “Near you” now each have their own screen. The arrow at the top left takes you back to your favorites."
+          }
+        }
+      }
+    },
     "Dieser Aufzug ist kein Favorit mehr." : {
       "localizations" : {
         "en" : {
@@ -950,6 +960,16 @@
         }
       }
     },
+    "Hissi in CarPlay" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hissi in CarPlay"
+          }
+        }
+      }
+    },
     "Hissi kennt jetzt auch die Aufzüge der Deutschen Bahn an Bahnhöfen außerhalb von Berlin und Brandenburg. Suchergebnisse sind nach Bundesland sortiert." : {
       "localizations" : {
         "en" : {
@@ -966,6 +986,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Higher contrast, more room for large text, and no map animation when Reduce Motion is on."
+          }
+        }
+      }
+    },
+    "Im Auto siehst du deine Stationen und den Status ihrer Aufzüge." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In the car you see your stations and the status of their elevators."
           }
         }
       }
@@ -1303,6 +1333,16 @@
         }
       }
     },
+    "Mehr Kontrast, große Schrift" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "More contrast, large text"
+          }
+        }
+      }
+    },
     "Mehr Stationen in der Nähe" : {
       "localizations" : {
         "en" : {
@@ -1439,6 +1479,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "North Rhine-Westphalia"
+          }
+        }
+      }
+    },
+    "Reihenfolge und Rückgängig" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reorder and undo"
           }
         }
       }
@@ -1653,6 +1703,16 @@
         }
       }
     },
+    "Status und Nebentexte haben mehr Kontrast. Bei sehr großer Schrift stapeln sich Zeilen, statt abgeschnitten zu werden." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Status and secondary text have more contrast. At very large text sizes, rows stack instead of being cut off."
+          }
+        }
+      }
+    },
     "Störungen zuerst" : {
       "localizations" : {
         "en" : {
@@ -1673,12 +1733,32 @@
         }
       }
     },
+    "Suche und Nähe mit eigener Ansicht" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search and nearby on their own screens"
+          }
+        }
+      }
+    },
     "Thüringen" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Thuringia"
+          }
+        }
+      }
+    },
+    "Unter „Über Hissi“ meldest du Probleme direkt an uns, auf GitHub oder per E-Mail." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Under “About Hissi” you report problems directly to us, on GitHub or by e-mail."
           }
         }
       }
@@ -2325,6 +2405,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Access"
+          }
+        }
+      }
+    },
+    "Über „Sortieren“ und „Reihenfolge ändern“ verschiebst du Favoriten mit Pfeilen. Einen entfernten Favoriten holst du über „Rückgängig“ zurück." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Under “Sort” and “Change order” you move favorites with arrows. “Undo” brings back a favorite you removed."
           }
         }
       }
