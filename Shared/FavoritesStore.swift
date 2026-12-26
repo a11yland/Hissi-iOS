@@ -157,6 +157,11 @@ enum FavoritesStore {
         persist(load().filter { $0.id != id })
     }
 
+    // The undo of a removal (FavoritesOrdering.restoring).
+    static func restore(_ elevator: MonitoredElevator, at index: Int) {
+        persist(FavoritesOrdering.restoring(elevator, into: load(), at: index, order: order))
+    }
+
     // Rewrites favorites whose identity changed — a seed-id favorite resolved
     // to its live record through the inventory-number bridge adopts the live
     // (numeric) id on refresh. Only the listed favorites are touched, so a

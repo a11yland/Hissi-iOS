@@ -27,6 +27,26 @@
         }
       }
     },
+    "%@ nach oben bewegen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move %@ up"
+          }
+        }
+      }
+    },
+    "%@ nach unten bewegen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move %@ down"
+          }
+        }
+      }
+    },
     "%@ prüfen" : {
       "localizations" : {
         "en" : {
@@ -1353,6 +1373,16 @@
         }
       }
     },
+    "Mit den Pfeilen verschieben." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move with the arrows."
+          }
+        }
+      }
+    },
     "Möglicherweise veraltet" : {
       "localizations" : {
         "en" : {
@@ -1453,6 +1483,16 @@
         }
       }
     },
+    "Reihenfolge ändern" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Change order"
+          }
+        }
+      }
+    },
     "Rheinland-Pfalz" : {
       "localizations" : {
         "en" : {
@@ -1469,6 +1509,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Directions"
+          }
+        }
+      }
+    },
+    "Rückgängig" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Undo"
           }
         }
       }
@@ -1499,6 +1549,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "When an update fails, your favorites keep their last status. A notice says how old it is."
+          }
+        }
+      }
+    },
+    "Schließen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close"
           }
         }
       }

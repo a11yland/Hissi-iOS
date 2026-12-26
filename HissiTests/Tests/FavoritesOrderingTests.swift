@@ -111,6 +111,33 @@ import Foundation
         #expect(FavoritesOrdering.moved(list, from: IndexSet(integer: 0), to: 3).map(\.id) == ["b", "c", "a"])
     }
 
+    // MARK: - Undoing a removal
+
+    @Test func restoringPutsTheFavoriteBackWhereItStood() {
+        let list = [favorite("a"), favorite("c")]
+        let restored = FavoritesOrdering.restoring(favorite("b"), into: list, at: 1, order: .manual)
+        #expect(restored.map(\.id) == ["a", "b", "c"])
+    }
+
+    // The list may have shrunk since the removal.
+    @Test func restoringClampsThePosition() {
+        let restored = FavoritesOrdering.restoring(favorite("b"), into: [favorite("a")], at: 5, order: .manual)
+        #expect(restored.map(\.id) == ["a", "b"])
+    }
+
+    @Test func restoringLeavesAFavoriteThatIsBackAlone() {
+        let list = [favorite("a"), favorite("b")]
+        #expect(FavoritesOrdering.restoring(favorite("b"), into: list, at: 0, order: .manual).map(\.id) == ["a", "b"])
+    }
+
+    // The sorted modes place it themselves, by the timestamp it kept.
+    @Test func restoringFollowsTheSortedOrder() {
+        let old = favorite("old", addedAt: reference)
+        let new = favorite("new", addedAt: reference.addingTimeInterval(60))
+        let restored = FavoritesOrdering.restoring(old, into: [new], at: 0, order: .recentlyAdded)
+        #expect(restored.map(\.id) == ["new", "old"])
+    }
+
     // MARK: - Upgrade backfill
 
     // The stored order of a pre-timestamp list is its add order (appended),

@@ -99,6 +99,22 @@ nonisolated enum FavoritesOrdering {
         return remaining
     }
 
+    // "Rückgängig" after a removal: the favorite goes back where it stood
+    // (clamped, the list may have shrunk since) with the `addedAt` it had,
+    // and the mode's order is re-derived, so the sorted modes place it
+    // themselves. A favorite that is back already is left alone.
+    static func restoring(
+        _ elevator: MonitoredElevator,
+        into favorites: [MonitoredElevator],
+        at index: Int,
+        order: FavoritesOrder
+    ) -> [MonitoredElevator] {
+        guard !favorites.contains(where: { $0.id == elevator.id }) else { return favorites }
+        var restored = favorites
+        restored.insert(elevator, at: min(max(index, 0), restored.count))
+        return apply(order, to: restored)
+    }
+
     // One-time backfill for favorites stored before `addedAt` existed: their
     // array order was the order they were added in (appended), so the first
     // entry is the oldest. Timestamps are spaced a second apart ending just

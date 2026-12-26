@@ -205,6 +205,41 @@ final class ScreenshotTests: XCTestCase {
         waitForFavorites()
     }
 
+    // No motif, no shot: the favorites can be reordered without dragging
+    // ("Reihenfolge ändern" in the sort menu), and a removed favorite comes
+    // back where it stood with "Rückgängig".
+    func test10ReorderAndUndo() {
+        launch()
+        waitForFavorites()
+        let rows = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@", "elevatorRow."))
+        let before = (0..<rows.count).map { rows.element(boundBy: $0).label }
+        XCTAssertGreaterThan(before.count, 1, "the demo favorites")
+
+        tap(app.buttons["Sortieren"].firstMatch, "sort menu")
+        tap(app.buttons["Reihenfolge ändern"].firstMatch, "reorder entry of the sort menu")
+        let down = app.buttons.matching(identifier: "moveDownButton").firstMatch
+        require(down, "arrows in the rows")
+        XCTAssertFalse(app.buttons.matching(identifier: "moveUpButton").firstMatch.isEnabled, "first row cannot move up")
+        // The arrow names its row.
+        XCTAssertTrue(down.label.hasSuffix("nach unten bewegen") && down.label.count > "nach unten bewegen".count, down.label)
+        down.tap()
+        sleep(1)
+        XCTAssertEqual(rows.element(boundBy: 0).label, before[1])
+        XCTAssertEqual(rows.element(boundBy: 1).label, before[0])
+        tap(app.buttons["reorderDoneButton"], "end of the reorder mode")
+        XCTAssertFalse(down.waitForExistence(timeout: 2))
+
+        let moved = (0..<rows.count).map { rows.element(boundBy: $0).label }
+        rows.element(boundBy: 1).swipeLeft()
+        tap(app.buttons["Entfernen"].firstMatch, "swipe action")
+        require(app.buttons["undoRemovalButton"], "undo bar")
+        XCTAssertEqual(rows.count, moved.count - 1)
+        tap(app.buttons["undoRemovalButton"], "undo")
+        sleep(1)
+        XCTAssertEqual((0..<rows.count).map { rows.element(boundBy: $0).label }, moved)
+        XCTAssertFalse(app.buttons["undoRemovalButton"].exists)
+    }
+
     private func clearSearchField() {
         let field = app.searchFields.firstMatch
         let clear = field.buttons.firstMatch
