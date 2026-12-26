@@ -146,11 +146,14 @@ private struct WatchNearbyStationRow: View {
                 .font(.caption)
                 .fontWeight(.semibold)
                 .lineLimit(2)
-            HStack(spacing: 4) {
+            // Two lines like the phone's row: at the larger text sizes "1 von
+            // 3 außer Betrieb" must not be cut off — it is what the row is
+            // for. The symbol stays with the first line.
+            HStack(alignment: .firstTextBaseline, spacing: 4) {
                 Image(systemName: station.status.symbolName)
                     .accessibilityHidden(true)
                 Text(station.statusLabel)
-                    .lineLimit(1)
+                    .lineLimit(2)
             }
             .font(.caption2)
             .fontWeight(.medium)
