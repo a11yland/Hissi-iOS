@@ -8,10 +8,14 @@ import Foundation
 nonisolated enum FavoriteFeedback {
     // Station and elevator: a station often has several favorited lifts, and
     // "S+U Pankow aus Favoriten entfernt" wouldn't say which one went.
-    static func message(for elevator: MonitoredElevator, added: Bool) -> String {
-        let name = elevator.elevatorDescription.isEmpty
+    static func subject(for elevator: MonitoredElevator) -> String {
+        elevator.elevatorDescription.isEmpty
             ? elevator.stationName
             : "\(elevator.stationName), \(elevator.elevatorDescription)"
+    }
+
+    static func message(for elevator: MonitoredElevator, added: Bool) -> String {
+        let name = subject(for: elevator)
         return added
             ? String(localized: "\(name) zu Favoriten hinzugefügt")
             : String(localized: "\(name) aus Favoriten entfernt")
