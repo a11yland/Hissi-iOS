@@ -206,6 +206,16 @@ struct WhatsNewSheet: View {
                 detail: "Die Suche und „In deiner Nähe“ haben jetzt je eine eigene Ansicht. Der Pfeil oben links bringt dich zurück zu deinen Favoriten."
             )
             FeatureRow(
+                symbol: "arrow.up.arrow.down",
+                title: "Reihenfolge ohne Ziehen",
+                detail: "Über „Sortieren“ und „Reihenfolge ändern“ verschiebst du Favoriten mit Pfeilen."
+            )
+            FeatureRow(
+                symbol: "arrow.uturn.backward",
+                title: "Entfernen rückgängig machen",
+                detail: "Hast du einen Favoriten versehentlich entfernt, holst du ihn über „Rückgängig“ zurück."
+            )
+            FeatureRow(
                 symbol: "car",
                 title: "Hissi in CarPlay",
                 detail: "Im Auto siehst du deine Stationen und den Status ihrer Aufzüge."
