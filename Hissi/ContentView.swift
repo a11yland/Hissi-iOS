@@ -50,6 +50,9 @@ struct ContentView: View {
     // Mirrored from the sidebar, which alone can read `isSearching`: whether
     // the list shows the favorites, the mode the favorites actions belong to.
     @State private var listShowsFavorites = true
+    // The favorites show arrow buttons to move rows without dragging; started
+    // from the sort menu (ListActions), ended in the list.
+    @State private var isReordering = false
     @State private var showsLiveStatus = false
     // Side by side in landscape: the actions leave the narrow sidebar's bar
     // for the detail column's, at the far trailing edge. Decided by the
@@ -75,6 +78,7 @@ struct ContentView: View {
                 keepsRecents: $keepsRecents,
                 selection: $selection,
                 listShowsFavorites: $listShowsFavorites,
+                isReordering: $isReordering,
                 isSideBySide: horizontalSizeClass == .regular,
                 openNearby: openNearby
             )
@@ -264,7 +268,8 @@ struct ContentView: View {
             appearance: $appearance,
             isDark: isDark,
             showsLiveStatus: $showsLiveStatus,
-            showNearby: showNearby
+            showNearby: showNearby,
+            isReordering: $isReordering
         )
     }
 
@@ -323,6 +328,7 @@ private struct SearchableContent: View {
     @Binding var keepsRecents: Bool
     @Binding var selection: DetailSelection?
     @Binding var listShowsFavorites: Bool
+    @Binding var isReordering: Bool
     // Passed in: inside the sidebar the size class is the column's own.
     let isSideBySide: Bool
     let openNearby: (NearbySelection) -> Void
@@ -341,6 +347,16 @@ private struct SearchableContent: View {
     // `emptyFavoritesFocus` stands for the empty state.
     @AccessibilityFocusState private var focusedFavorite: String?
     private static let emptyFavoritesFocus = "favorites.empty"
+    // The favorite the swipe just removed and where it stood, offered back
+    // with "Rückgängig" until the bar is closed, another favorite is removed
+    // or the favorites screen is left. No time limit (WCAG 2.2.3).
+    @State private var removed: RemovedFavorite?
+    @AccessibilityFocusState private var isReorderBarFocused: Bool
+
+    private struct RemovedFavorite: Equatable {
+        let elevator: MonitoredElevator
+        let index: Int
+    }
 
     // VoiceOver focus on the headline — set after leaving the nearby or the
     // search screen, whose back button goes away with it.
@@ -385,7 +401,17 @@ private struct SearchableContent: View {
                     .padding(.horizontal, 16)
                     .padding(.bottom, 8)
             }
+            if mode == .favorites, isReordering {
+                reorderBar
+                    .padding(.horizontal, 16)
+                    .padding(.bottom, 8)
+            }
             content
+            if mode == .favorites, let removed {
+                undoBar(removed)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 8)
+            }
         }
             .onChange(of: isSearching) { _, isSearching in
                 guard isSearching else { return }
@@ -393,7 +419,25 @@ private struct SearchableContent: View {
                 // Opening the search leaves the nearby screen.
                 showsNearby = false
             }
-            .onChange(of: mode) { recentsExpanded = false }
+            .onChange(of: mode) {
+                recentsExpanded = false
+                // Both belong to the favorites screen.
+                isReordering = false
+                removed = nil
+            }
+            // Reordering needs two rows.
+            .onChange(of: service.elevators.count) { _, count in
+                if count < 2 { isReordering = false }
+            }
+            // Started from the sort menu, which closes: VoiceOver lands on
+            // the bar that says what to do and holds the way out.
+            .onChange(of: isReordering) { _, isReordering in
+                guard isReordering else { return }
+                Task {
+                    try? await Task.sleep(for: .milliseconds(500))
+                    isReorderBarFocused = true
+                }
+            }
             // The nearby button that was tapped leaves the bar with the
             // favorites: VoiceOver starts at the new screen's headline.
             .onChange(of: showsNearby) { _, showsNearby in
@@ -555,6 +599,112 @@ private struct SearchableContent: View {
         }
     }
 
+    // The reorder mode's line under the headline: what the arrows do, and the
+    // way out. Outside the list, like the failure notice.
+    private var reorderBar: some View {
+        HStack(spacing: 12) {
+            Text("Mit den Pfeilen verschieben.")
+                .font(.subheadline)
+                .padding(.vertical, 8)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityFocused($isReorderBarFocused)
+            Button("Fertig") {
+                isReordering = false
+                Task {
+                    try? await Task.sleep(for: .milliseconds(500))
+                    isHeadlineFocused = true
+                }
+            }
+            .font(.subheadline.weight(.semibold))
+            .frame(minWidth: 44, minHeight: 44)
+            .contentShape(Rectangle())
+            .accessibilityIdentifier("reorderDoneButton")
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(.leading, 12)
+        .padding(.trailing, 4)
+        .background(Color.hissiSurface, in: RoundedRectangle(cornerRadius: 12))
+    }
+
+    // The two arrows of a row in the reorder mode: one tap moves it by one
+    // (WCAG 2.5.7). 44 pt each; at the ends of the list the arrow that has
+    // nowhere to go is disabled, not removed, so the other keeps its place.
+    // Their names carry the row ("S+U Pankow, Gleis 2/3 nach oben bewegen"):
+    // read out of context, by the rotor or by Voice Control, a list of
+    // identical "Nach oben bewegen" says nothing.
+    private func moveButtons(for elevator: MonitoredElevator) -> some View {
+        let index = service.elevators.firstIndex(where: { $0.id == elevator.id })
+        let subject = FavoriteFeedback.subject(for: elevator)
+        return HStack(spacing: 0) {
+            Button {
+                guard let index else { return }
+                service.move(from: IndexSet(integer: index), to: index - 1)
+                announceMove(of: elevator, to: index - 1)
+            } label: {
+                Label("Nach oben bewegen", systemImage: "arrow.up")
+                    .labelStyle(.iconOnly)
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+            }
+            .disabled(index == nil || index == 0)
+            .accessibilityLabel("\(subject) nach oben bewegen")
+            .accessibilityIdentifier("moveUpButton")
+            Button {
+                guard let index else { return }
+                // One step down is index + 2, see moveActions.
+                service.move(from: IndexSet(integer: index), to: index + 2)
+                announceMove(of: elevator, to: index + 1)
+            } label: {
+                Label("Nach unten bewegen", systemImage: "arrow.down")
+                    .labelStyle(.iconOnly)
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+            }
+            .disabled(index == nil || index == service.elevators.count - 1)
+            .accessibilityLabel("\(subject) nach unten bewegen")
+            .accessibilityIdentifier("moveDownButton")
+        }
+        // Each arrow is its own target inside the list row.
+        .buttonStyle(.borderless)
+    }
+
+    // The way back after the swipe "Entfernen": below the list, part of the
+    // layout, so it never covers a row. What it says was already announced
+    // (FavoriteFeedback); it stays readable for whoever comes back to it.
+    private func undoBar(_ removed: RemovedFavorite) -> some View {
+        HStack(spacing: 4) {
+            Text(FavoriteFeedback.message(for: removed.elevator, added: false))
+                .font(.subheadline)
+                .padding(.vertical, 8)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Button("Rückgängig") {
+                self.removed = nil
+                service.restoreFavorite(removed.elevator, at: removed.index)
+                // Deferred until the row is back, as in removeFavorite.
+                Task {
+                    try? await Task.sleep(for: .milliseconds(500))
+                    focusedFavorite = removed.elevator.id
+                }
+            }
+            .font(.subheadline.weight(.semibold))
+            .frame(minWidth: 44, minHeight: 44)
+            .contentShape(Rectangle())
+            .accessibilityIdentifier("undoRemovalButton")
+            Button {
+                self.removed = nil
+            } label: {
+                Label("Schließen", systemImage: "xmark")
+                    .labelStyle(.iconOnly)
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+            }
+            .accessibilityIdentifier("undoDismissButton")
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(.leading, 12)
+        .background(Color.hissiSurface, in: RoundedRectangle(cornerRadius: 12))
+    }
+
     // Move-by-one, offered to assistive technologies in place of the drag.
     // Same call as `onMove`, so it lands in the manual order the same way.
     @ViewBuilder
@@ -584,6 +734,9 @@ private struct SearchableContent: View {
     // dropped the row, else the target may not exist yet as an element.
     private func removeFavorite(_ elevator: MonitoredElevator) {
         let next = FavoriteFeedback.focusAfterRemoving(elevator.id, from: service.elevators.map(\.id))
+        if let index = service.elevators.firstIndex(where: { $0.id == elevator.id }) {
+            removed = RemovedFavorite(elevator: elevator, index: index)
+        }
         service.toggleFavorite(elevator)
         Task {
             try? await Task.sleep(for: .milliseconds(500))
@@ -663,14 +816,39 @@ private struct SearchableContent: View {
                 }
                 ForEach(service.elevators) { elevator in
                     let row = DetailSelection(elevator: elevator, fromSearch: false)
-                    NavigationLink(value: row) {
-                        ElevatorRowView(
-                            elevator: elevator,
-                            showsReorderHandle: service.elevators.count > 1,
-                            notUpdated: service.failedIds.contains(elevator.id)
-                        )
+                    Group {
+                        if isReordering {
+                            // While reordering a tap opens nothing: the row
+                            // is its text and its two arrows.
+                            // Identifier, actions and focus sit on the
+                            // text, not on the stack: on a container they
+                            // would spread to the arrows.
+                            HStack(spacing: 4) {
+                                ElevatorRowView(
+                                    elevator: elevator,
+                                    notUpdated: service.failedIds.contains(elevator.id)
+                                )
+                                .accessibilityIdentifier("elevatorRow.\(ElevatorStatus(isWorking: elevator.isWorking))")
+                                .accessibilityActions { moveActions(for: elevator) }
+                                .accessibilityFocused($focusedFavorite, equals: elevator.id)
+                                moveButtons(for: elevator)
+                            }
+                        } else {
+                            NavigationLink(value: row) {
+                                ElevatorRowView(
+                                    elevator: elevator,
+                                    showsReorderHandle: service.elevators.count > 1,
+                                    notUpdated: service.failedIds.contains(elevator.id)
+                                )
+                            }
+                            .accessibilityIdentifier("elevatorRow.\(ElevatorStatus(isWorking: elevator.isWorking))")
+                            // Dragging a row is a gesture VoiceOver and Switch
+                            // Control users don't have — the same move as an
+                            // action each.
+                            .accessibilityActions { moveActions(for: elevator) }
+                            .accessibilityFocused($focusedFavorite, equals: elevator.id)
+                        }
                     }
-                    .accessibilityIdentifier("elevatorRow.\(ElevatorStatus(isWorking: elevator.isWorking))")
                     .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
                     .swipeActions(edge: .trailing) {
                         Button(role: .destructive) {
@@ -679,10 +857,6 @@ private struct SearchableContent: View {
                             Label("Entfernen", systemImage: "star.slash")
                         }
                     }
-                    // Dragging a row is a gesture VoiceOver and Switch Control
-                    // users don't have — the same move as an action each.
-                    .accessibilityActions { moveActions(for: elevator) }
-                    .accessibilityFocused($focusedFavorite, equals: elevator.id)
                     .hissiRows()
                     .selectedRowMarker(selection == row)
                 }

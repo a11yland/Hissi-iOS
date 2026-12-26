@@ -216,6 +216,20 @@ class ElevatorMonitorService: ObservableObject {
         fanOut()
     }
 
+    // "Rückgängig" after a removal from the list: the favorite goes back
+    // where it stood, with the status it had, and is confirmed like an add.
+    func restoreFavorite(_ elevator: MonitoredElevator, at index: Int) {
+        guard !isFavorite(elevator.id) else { return }
+        announcement = Announcement(
+            message: FavoriteFeedback.message(for: elevator, added: true),
+            isHighPriority: true
+        )
+        FavoritesStore.restore(elevator, at: index)
+        elevators = FavoritesOrdering.restoring(elevator, into: elevators, at: index, order: order)
+        HissiShortcuts.updateAppShortcutParameters()
+        fanOut()
+    }
+
     // Pushes the current favorites to every mirror (cache, widget timelines,
     // watch, live status) — the same fan-out a refresh ends with — and the
     // membership to iCloud (a no-op when iCloud already holds it).

@@ -22,6 +22,8 @@ struct ListActions: ToolbarContent {
     let isDark: Bool
     @Binding var showsLiveStatus: Bool
     let showNearby: () -> Void
+    // The mode that moves favorites with buttons instead of a drag.
+    @Binding var isReordering: Bool
 
     var body: some ToolbarContent {
         if showsFavoritesActions, service.elevators.count > 1 {
@@ -93,7 +95,8 @@ struct ListActions: ToolbarContent {
     // to the list below it. The menu is a state display — which order the
     // list is in, and the way back to the default. Nothing in here has to be
     // set before dragging a row; a drag moves the list into "Eigene
-    // Reihenfolge" by itself.
+    // Reihenfolge" by itself. "Reihenfolge ändern" is the way to reorder
+    // without dragging (WCAG 2.5.7): arrow buttons in every row.
     private var sortMenu: some View {
         Menu {
             Section("Sortieren") {
@@ -106,6 +109,14 @@ struct ListActions: ToolbarContent {
                     }
                 }
                 .pickerStyle(.inline)
+            }
+            Section {
+                Button {
+                    isReordering = true
+                } label: {
+                    Label("Reihenfolge ändern", systemImage: "arrow.up.and.down.text.horizontal")
+                }
+                .disabled(isReordering)
             }
         } label: {
             Label("Sortieren", systemImage: "arrow.up.arrow.down")
