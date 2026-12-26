@@ -111,6 +111,9 @@ struct ContentView: View {
         }
         .searchable(text: $query, isPresented: $isSearchPresented, prompt: "Station finden")
         .searchFocused($isSearchFocused)
+        // The iPhone hides the bar while the search is open; it has to stay,
+        // it holds the way back to the favorites (FR24).
+        .searchPresentationToolbarBehavior(.avoidHidingContent)
         .autocorrectionDisabled()
         .onSubmit(of: .search) { recents.add(query) }
         .preferredColorScheme(appearance.colorScheme)
@@ -339,8 +342,8 @@ private struct SearchableContent: View {
     @AccessibilityFocusState private var focusedFavorite: String?
     private static let emptyFavoritesFocus = "favorites.empty"
 
-    // VoiceOver focus on the headline — set after closing the nearby or the
-    // search screen, whose close button goes away with it.
+    // VoiceOver focus on the headline — set after leaving the nearby or the
+    // search screen, whose back button goes away with it.
     @AccessibilityFocusState private var isHeadlineFocused: Bool
 
     // `.recents` is the search screen before a query is typed; `.nearby` a
@@ -373,10 +376,7 @@ private struct SearchableContent: View {
             // and left-aligned like a large title, but outside the scroll
             // view, so it stays put while the list moves under it (a system
             // large title would collapse into the bar instead).
-            HStack(alignment: .top, spacing: 8) {
-                headline
-                if mode == .nearby || mode == .recents { closeButton }
-            }
+            headline
                 .padding(.horizontal, 16)
                 .padding(.top, 4)
                 .padding(.bottom, 8)
@@ -394,6 +394,15 @@ private struct SearchableContent: View {
                 showsNearby = false
             }
             .onChange(of: mode) { recentsExpanded = false }
+            // The nearby button that was tapped leaves the bar with the
+            // favorites: VoiceOver starts at the new screen's headline.
+            .onChange(of: showsNearby) { _, showsNearby in
+                guard showsNearby else { return }
+                Task {
+                    try? await Task.sleep(for: .milliseconds(500))
+                    isHeadlineFocused = true
+                }
+            }
             // On a compact width the search stays open by itself.
             .onChange(of: isSideBySide) { _, isSideBySide in
                 keepsRecents = isSideBySide && isSearching
@@ -409,26 +418,33 @@ private struct SearchableContent: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar(removing: .title)
             .sheet(isPresented: $showsAbout) { AboutSheet() }
-            // The logo stays with the list in every layout; the actions
-            // (ListActions) are placed by ContentView.
+            // The leading item stays with the list in every layout; the
+            // actions (ListActions) are placed by ContentView. The favorites
+            // are the home screen (FR24): only there it is the logo, on every
+            // other screen of the list the way back to them.
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
-                    // The app icon doubles as the way to "Über Hissi"; the
-                    // "Logo" imageset mirrors the AppIcon assets (icon sets
-                    // aren't reliably loadable at runtime). An image with an
-                    // accessibility label, not a Label: a Label with a custom
-                    // image folds the whole bar into its overflow menu on
-                    // iOS 27 (see ListActions).
-                    Button {
-                        showsAbout = true
-                    } label: {
-                        Image("Logo")
-                            .resizable()
-                            .scaledToFit()
-                            .frame(width: 28, height: 28)
-                            .clipShape(RoundedRectangle(cornerRadius: 6))
+                    if mode == .favorites {
+                        // The app icon doubles as the way to "Über Hissi";
+                        // the "Logo" imageset mirrors the AppIcon assets
+                        // (icon sets aren't reliably loadable at runtime). An
+                        // image with an accessibility label, not a Label: a
+                        // Label with a custom image folds the whole bar into
+                        // its overflow menu on iOS 27 (see ListActions).
+                        Button {
+                            showsAbout = true
+                        } label: {
+                            Image("Logo")
+                                .resizable()
+                                .scaledToFit()
+                                .frame(width: 28, height: 28)
+                                .clipShape(RoundedRectangle(cornerRadius: 6))
+                        }
+                        .accessibilityLabel("Über Hissi")
+                        .accessibilityIdentifier("aboutButton")
+                    } else {
+                        backToFavoritesButton
                     }
-                    .accessibilityLabel("Über Hissi")
                 }
             }
     }
@@ -453,11 +469,14 @@ private struct SearchableContent: View {
     }
 
     // The way back to the favorites, from the nearby screen and from the
-    // search before a query is typed. In every layout: side by side the
-    // system offers none, and on the iPhone its cancel button sits at the
-    // bottom, away from the headline, and is easy to miss.
-    private var closeButton: some View {
+    // search, with or without a query (which is dropped): a back arrow where
+    // the favorites have the logo. In every layout: side by side the system
+    // offers no way back, and on the iPhone its cancel button sits at the
+    // bottom, away from the headline, and is easy to miss. A Label with a
+    // system symbol, like every toolbar action (see ListActions).
+    private var backToFavoritesButton: some View {
         Button {
+            query = ""
             keepsRecents = false
             showsNearby = false
             dismissSearch()
@@ -467,14 +486,9 @@ private struct SearchableContent: View {
                 isHeadlineFocused = true
             }
         } label: {
-            Image(systemName: "xmark")
-                .font(.body.weight(.semibold))
-                // 44 pt — WCAG 2.5.5 (AAA) target size.
-                .frame(width: 44, height: 44)
-                .contentShape(Rectangle())
+            Label("Favoriten anzeigen", systemImage: "chevron.backward")
         }
-        .accessibilityLabel("Favoriten anzeigen")
-        .accessibilityIdentifier(mode == .nearby ? "closeNearbyButton" : "closeSearchButton")
+        .accessibilityIdentifier("backToFavoritesButton")
     }
 
     // A refresh couldn't reach some favorites: a fixed line under the

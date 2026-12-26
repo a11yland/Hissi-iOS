@@ -137,6 +137,8 @@ final class ScreenshotTests: XCTestCase {
         // searches.
         XCTAssertFalse(app.keyboards.firstMatch.exists)
         XCTAssertFalse(app.descendants(matching: .any)["recentSearches"].exists)
+        // The logo belongs to the favorites, the home screen (FR24).
+        XCTAssertFalse(app.buttons["aboutButton"].exists)
 
         // Twice: the way back must leave a state the next tap can push from.
         for _ in 1...2 {
@@ -161,9 +163,11 @@ final class ScreenshotTests: XCTestCase {
             goBack()
             require(nearbyHeader, "nearby stations after the only elevator")
         }
-        // The nearby list stays until it is closed, then the favorites are back.
-        tap(app.buttons["closeNearbyButton"], "close button of the nearby list")
+        // The nearby list stays until its back arrow is used, then the
+        // favorites are back, and the logo with them.
+        tap(app.buttons["backToFavoritesButton"], "back arrow of the nearby list")
         waitForFavorites()
+        require(app.buttons["aboutButton"], "logo on the favorites")
     }
 
     // No motif, no shot: before a query is typed the search shows the recent
@@ -189,6 +193,16 @@ final class ScreenshotTests: XCTestCase {
             require(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "elevatorRow.")).firstMatch, "search results", timeout: 30)
             clearSearchField()
         }
+
+        // The back arrow stands where the favorites have the logo (FR24), and
+        // leads to them from the results too, dropping the query.
+        tap(app.descendants(matching: .any).matching(identifier: "recentSearches").firstMatch, "recent searches header")
+        tap(app.buttons["Alexanderplatz"], "recent search")
+        require(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "elevatorRow.")).firstMatch, "search results", timeout: 30)
+        XCTAssertFalse(app.buttons["aboutButton"].exists)
+        tap(app.buttons["backToFavoritesButton"], "back arrow of the search")
+        require(app.buttons["aboutButton"], "logo on the favorites")
+        waitForFavorites()
     }
 
     private func clearSearchField() {
