@@ -756,16 +756,6 @@
         }
       }
     },
-    "Entfernen rückgängig machen" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Undo a removal"
-          }
-        }
-      }
-    },
     "Etwas funktioniert nicht oder ist für dich nicht barrierefrei? Melde es auf GitHub (Konto nötig) oder schreib eine E-Mail – die Adresse steht auf der Support-Seite." : {
       "localizations" : {
         "en" : {
@@ -949,16 +939,6 @@
     },
     "gtfs.de" : {
       "shouldTranslate" : false
-    },
-    "Hast du einen Favoriten versehentlich entfernt, holst du ihn über „Rückgängig“ zurück." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "If you removed a favorite by mistake, “Undo” brings it back."
-          }
-        }
-      }
     },
     "Hessen" : {
       "localizations" : {
@@ -1503,12 +1483,12 @@
         }
       }
     },
-    "Reihenfolge ohne Ziehen" : {
+    "Reihenfolge und Rückgängig" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Reorder without dragging"
+            "value" : "Reorder and undo"
           }
         }
       }
@@ -2429,12 +2409,12 @@
         }
       }
     },
-    "Über „Sortieren“ und „Reihenfolge ändern“ verschiebst du Favoriten mit Pfeilen." : {
+    "Über „Sortieren“ und „Reihenfolge ändern“ verschiebst du Favoriten mit Pfeilen. Einen entfernten Favoriten holst du über „Rückgängig“ zurück." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Under “Sort” and “Change order” you move favorites with arrows."
+            "value" : "Under “Sort” and “Change order” you move favorites with arrows. “Undo” brings back a favorite you removed."
           }
         }
       }

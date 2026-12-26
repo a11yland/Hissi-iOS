@@ -207,13 +207,8 @@ struct WhatsNewSheet: View {
             )
             FeatureRow(
                 symbol: "arrow.up.arrow.down",
-                title: "Reihenfolge ohne Ziehen",
-                detail: "Über „Sortieren“ und „Reihenfolge ändern“ verschiebst du Favoriten mit Pfeilen."
-            )
-            FeatureRow(
-                symbol: "arrow.uturn.backward",
-                title: "Entfernen rückgängig machen",
-                detail: "Hast du einen Favoriten versehentlich entfernt, holst du ihn über „Rückgängig“ zurück."
+                title: "Reihenfolge und Rückgängig",
+                detail: "Über „Sortieren“ und „Reihenfolge ändern“ verschiebst du Favoriten mit Pfeilen. Einen entfernten Favoriten holst du über „Rückgängig“ zurück."
             )
             FeatureRow(
                 symbol: "car",
