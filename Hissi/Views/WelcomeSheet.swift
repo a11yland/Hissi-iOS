@@ -197,6 +197,29 @@ struct WhatsNewSheet: View {
                 title: "Live-Status endet pünktlich",
                 detail: "Der Live-Status zeigt zur Endzeit „Beendet“. Ist er nicht mehr aktuell, steht das jetzt auch in der Dynamic Island."
             )
+        case "1.7.0":
+            // The accessibility release: the new way around the app first,
+            // the route for reporting what is still in the way last.
+            FeatureRow(
+                symbol: "magnifyingglass",
+                title: "Suche und Nähe mit eigener Ansicht",
+                detail: "Die Suche und „In deiner Nähe“ haben jetzt je eine eigene Ansicht. Der Pfeil oben links bringt dich zurück zu deinen Favoriten."
+            )
+            FeatureRow(
+                symbol: "car",
+                title: "Hissi in CarPlay",
+                detail: "Im Auto siehst du deine Stationen und den Status ihrer Aufzüge."
+            )
+            FeatureRow(
+                symbol: "textformat.size",
+                title: "Mehr Kontrast, große Schrift",
+                detail: "Status und Nebentexte haben mehr Kontrast. Bei sehr großer Schrift stapeln sich Zeilen, statt abgeschnitten zu werden."
+            )
+            FeatureRow(
+                symbol: "exclamationmark.bubble",
+                title: "Barriere melden",
+                detail: "Unter „Über Hissi“ meldest du Probleme direkt an uns, auf GitHub oder per E-Mail."
+            )
         default:
             EmptyView()
         }
