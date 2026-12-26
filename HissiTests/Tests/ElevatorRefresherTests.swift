@@ -105,6 +105,21 @@ private actor CallLog {
         )
     }
 
+    // "Rückgängig": the stored list gets the favorite back where it stood.
+    @Test func restorePutsARemovedFavoriteBackInTheStoredOrder() {
+        reset()
+        defer { reset() }
+        FavoritesStore.setManualOrder([favorite(id: "1"), favorite(id: "2"), favorite(id: "3")])
+        FavoritesStore.remove("2")
+        #expect(FavoritesStore.load().map(\.id) == ["1", "3"])
+
+        FavoritesStore.restore(favorite(id: "2"), at: 1)
+        #expect(FavoritesStore.load().map(\.id) == ["1", "2", "3"])
+        // Once is enough.
+        FavoritesStore.restore(favorite(id: "2"), at: 0)
+        #expect(FavoritesStore.load().map(\.id) == ["1", "2", "3"])
+    }
+
     @Test func removesOldPatternIdsOnceAndFlagsTheNotice() {
         reset()
         defer { reset() }

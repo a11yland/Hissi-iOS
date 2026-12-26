@@ -217,7 +217,11 @@ class ElevatorMonitorService: ObservableObject {
     }
 
     // "Rückgängig" after a removal from the list: the favorite goes back
-    // where it stood, with the status it had, and is confirmed like an add.
+    // where it stood and is confirmed like an add. The undo has no time
+    // limit, so the status it comes back with may be old while the list's
+    // "Geprüft" (the newest check of all favorites) looks fresh: it is
+    // refreshed right away, and a refresh that fails marks the row as not
+    // updated (FR10).
     func restoreFavorite(_ elevator: MonitoredElevator, at index: Int) {
         guard !isFavorite(elevator.id) else { return }
         announcement = Announcement(
@@ -228,6 +232,7 @@ class ElevatorMonitorService: ObservableObject {
         elevators = FavoritesOrdering.restoring(elevator, into: elevators, at: index, order: order)
         HissiShortcuts.updateAppShortcutParameters()
         fanOut()
+        Task { await refresh() }
     }
 
     // Pushes the current favorites to every mirror (cache, widget timelines,
