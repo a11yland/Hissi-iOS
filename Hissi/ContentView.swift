@@ -172,6 +172,10 @@ struct ContentView: View {
             guard wasLoading, !isLoading else { return }
             Task { await askForReviewIfCalm() }
         }
+        // A start counts once the app is in front (ReviewGate).
+        .onChange(of: scenePhase, initial: true) { _, phase in
+            if phase == .active { ReviewState.recordStart() }
+        }
         .onChange(of: scenePhase) { _, phase in
             switch phase {
             case .active:

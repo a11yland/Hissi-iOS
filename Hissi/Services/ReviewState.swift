@@ -15,9 +15,14 @@ enum ReviewState {
     private static let debugArgument = "HissiReviewNow"
     #endif
 
-    // Once per cold start (HissiApp.init). Screenshot runs don't count.
+    private static var countedThisProcess = false
+
+    // Once per process, when the app first comes to the front (ContentView):
+    // a launch in the background, for the refresh task or a watch push, is
+    // no start. Screenshot runs don't count.
     static func recordStart(now: Date = .now) {
-        guard !DemoMode.isActive else { return }
+        guard !countedThisProcess, !DemoMode.isActive else { return }
+        countedThisProcess = true
         let defaults = UserDefaults.standard
         defaults.set(defaults.integer(forKey: startsKey) + 1, forKey: startsKey)
         if defaults.object(forKey: firstStartKey) == nil {
