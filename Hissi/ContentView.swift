@@ -113,7 +113,11 @@ struct ContentView: View {
             }
         }
         .sheet(isPresented: $showsLiveStatus) {
-            LiveStatusSheet(service: service, liveStatus: liveStatus)
+            if FeatureToggle.standingAlerts {
+                AlertsSheet(service: service, liveStatus: liveStatus)
+            } else {
+                LiveStatusSheet(service: service, liveStatus: liveStatus)
+            }
         }
         .searchable(text: $query, isPresented: $isSearchPresented, prompt: "Station finden")
         .searchFocused($isSearchFocused)
@@ -165,6 +169,9 @@ struct ContentView: View {
                 // A Live Activity survives the app being killed — pick a
                 // running one back up before offering to start another.
                 liveStatus.adoptRunningActivity()
+                // The user may have changed the notifications in the Settings
+                // app; the bell and the alerts sheet show the system's state.
+                Task { await standingAlerts.refreshAuthorization() }
                 Task { await service.refresh() }
             case .background:
                 BackgroundRefreshManager.schedule()
@@ -272,6 +279,7 @@ struct ContentView: View {
         ListActions(
             service: service,
             liveStatus: liveStatus,
+            standingAlerts: standingAlerts,
             showsFavoritesActions: listShowsFavorites,
             appearance: $appearance,
             isDark: isDark,
