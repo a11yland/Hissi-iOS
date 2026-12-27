@@ -21,10 +21,6 @@ struct LiveStatusSheet: View {
     // only covers the first frame before the measurement lands.
     @State private var contentHeight: CGFloat = 240
 
-    private var hasBroken: Bool {
-        service.elevators.contains { $0.isWorking == false }
-    }
-
     var body: some View {
         // Scrollable: the one detent is the measured content height, which
         // the system caps at the screen — at the largest text sizes the card
@@ -48,16 +44,9 @@ struct LiveStatusSheet: View {
                     }
                     .accessibilityIdentifier("doneButton")
                 }
-                VStack(alignment: .leading, spacing: 8) {
-                    if let mode = liveStatus.mode {
-                        running(mode)
-                    } else {
-                        idle
-                    }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(16)
-                .background(Color.hissiSurface, in: RoundedRectangle(cornerRadius: 12))
+                LiveStatusCard(service: service, liveStatus: liveStatus)
+                    .padding(16)
+                    .background(Color.hissiSurface, in: RoundedRectangle(cornerRadius: 12))
             }
             .padding(.horizontal, 16)
             // Room for the drag indicator above (the 44 pt done button adds
@@ -72,6 +61,29 @@ struct LiveStatusSheet: View {
         .presentationDetents([.height(contentHeight)])
         .presentationDragIndicator(.visible)
         .presentationBackground(Color.hissiBackground)
+    }
+}
+
+// The live status card: start buttons while nothing runs, the running state
+// with its end button otherwise. Content only — the surface is the caller's,
+// so the sheet and the alerts sheet (AlertsSheet) can each frame it.
+struct LiveStatusCard: View {
+    @ObservedObject var service: ElevatorMonitorService
+    @ObservedObject var liveStatus: LiveActivityController
+
+    private var hasBroken: Bool {
+        service.elevators.contains { $0.isWorking == false }
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            if let mode = liveStatus.mode {
+                running(mode)
+            } else {
+                idle
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     // MARK: - Not running

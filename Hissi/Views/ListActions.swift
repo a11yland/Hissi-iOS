@@ -15,6 +15,8 @@ import SwiftUI
 struct ListActions: ToolbarContent {
     @ObservedObject var service: ElevatorMonitorService
     @ObservedObject var liveStatus: LiveActivityController
+    // The standing alerts' state for the bell (toggle on only).
+    @ObservedObject var standingAlerts: StandingAlertsController
     // Sort, refresh, live status and nearby belong to the favorites; the
     // appearance toggle is there in every mode.
     let showsFavoritesActions: Bool
@@ -63,16 +65,12 @@ struct ListActions: ToolbarContent {
         // favorites (nothing to report on otherwise), and not at all while
         // Live Activities are switched off for Hissi: the user turned them
         // off on purpose. Its fill is a status, so it stays visible longest.
-        if showsFavoritesActions, !service.elevators.isEmpty,
-           liveStatus.areActivitiesEnabled || liveStatus.isRunning {
+        if showsFavoritesActions, !service.elevators.isEmpty, showsBell {
             ToolbarItem(placement: .topBarTrailing) {
                 Button {
                     showsLiveStatus = true
                 } label: {
-                    Label(
-                        liveStatus.isRunning ? "Live-Status läuft" : "Live-Status",
-                        systemImage: liveStatus.isRunning ? "bell.badge.fill" : "bell.badge"
-                    )
+                    bellLabel
                 }
                 .accessibilityIdentifier("liveStatusButton")
             }
@@ -88,6 +86,34 @@ struct ListActions: ToolbarContent {
                 }
                 .accessibilityIdentifier("nearbyButton")
             }
+        }
+    }
+
+    // Toggle off: the bell only with Live Activities allowed (or running).
+    // Toggle on: the bell is the one entry to the alerts sheet, so it is
+    // always there with favorites — also on the Mac.
+    private var showsBell: Bool {
+        FeatureToggle.standingAlerts || liveStatus.areActivitiesEnabled || liveStatus.isRunning
+    }
+
+    // Three states, each with its own symbol and label: nothing on, alerts
+    // on, live status running (wins over alerts). Toggle off: the live status
+    // bell as before.
+    @ViewBuilder
+    private var bellLabel: some View {
+        if FeatureToggle.standingAlerts {
+            if liveStatus.isRunning {
+                Label("Live-Status läuft", systemImage: "bell.badge.fill")
+            } else if standingAlerts.isOn {
+                Label("Störungsalarme an", systemImage: "bell.fill")
+            } else {
+                Label("Störungsalarme", systemImage: "bell")
+            }
+        } else {
+            Label(
+                liveStatus.isRunning ? "Live-Status läuft" : "Live-Status",
+                systemImage: liveStatus.isRunning ? "bell.badge.fill" : "bell.badge"
+            )
         }
     }
 

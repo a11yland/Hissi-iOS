@@ -26,6 +26,12 @@ final class StandingAlertsController: NSObject, ObservableObject, UNUserNotifica
 
     private static let baselineKey = "standingAlertBaseline"
 
+    // The system's notification authorization as of the last refreshAuthorization().
+    // The alert cards and the bell read it; nothing else writes it.
+    @Published private(set) var authorization: UNAuthorizationStatus = .notDetermined
+    // Alerts are on when the authorization allows posting (no switch of its own).
+    @Published private(set) var isOn = false
+
     // Set when a tap on the notification arrives, possibly before ContentView
     // exists (cold start). ContentView opens it and calls consumePendingLink().
     @Published private(set) var pendingLink: AppDeepLink?
@@ -42,6 +48,7 @@ final class StandingAlertsController: NSObject, ObservableObject, UNUserNotifica
     // App launch, toggle on: takes the taps. DEBUG may ask for the permission.
     func enable() {
         center.delegate = self
+        Task { await refreshAuthorization() }
         #if DEBUG
         if UserDefaults.standard.bool(forKey: Self.requestArgument) {
             Task { _ = await requestAuthorization() }
@@ -55,8 +62,23 @@ final class StandingAlertsController: NSObject, ObservableObject, UNUserNotifica
         await center.notificationSettings().authorizationStatus
     }
 
+    // Reads the system's state into `authorization` and `isOn`. Called at
+    // enable(), after requestAuthorization(), in process(), and when the scene
+    // becomes active (the user may have changed it in the Settings app).
+    func refreshAuthorization() async {
+        guard FeatureToggle.standingAlerts else { return }
+        let status = await authorizationStatus()
+        authorization = status
+        isOn = switch status {
+        case .authorized, .provisional: true
+        default: false
+        }
+    }
+
     func requestAuthorization() async -> Bool {
-        (try? await center.requestAuthorization(options: [.alert, .sound])) ?? false
+        let granted = (try? await center.requestAuthorization(options: [.alert, .sound])) ?? false
+        await refreshAuthorization()
+        return granted
     }
 
     // MARK: - Fan-out
@@ -65,7 +87,8 @@ final class StandingAlertsController: NSObject, ObservableObject, UNUserNotifica
     // once when the toggle is off or in demo mode.
     func process(_ elevators: [MonitoredElevator], now: Date = Date()) async {
         guard FeatureToggle.standingAlerts, !DemoMode.isActive else { return }
-        guard await alertsOn() else {
+        await refreshAuthorization()
+        guard isOn else {
             defaults.removeObject(forKey: Self.baselineKey)
             return
         }
@@ -95,13 +118,6 @@ final class StandingAlertsController: NSObject, ObservableObject, UNUserNotifica
         AlertLogStore.record(
             alert: StandingAlerts.logEntry(for: alert, baseline: previous, current: elevators, postedAt: Date())
         )
-    }
-
-    private func alertsOn() async -> Bool {
-        switch await authorizationStatus() {
-        case .authorized, .provisional: true
-        default: false
-        }
     }
 
     // False when the system refused the notification.

@@ -203,6 +203,136 @@
         }
       }
     },
+    "Störungsalarme" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disruption alerts"
+          }
+        }
+      }
+    },
+    "Störungsalarme an" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disruption alerts on"
+          }
+        }
+      }
+    },
+    "Dauerhaft" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Standing"
+          }
+        }
+      }
+    },
+    "Für die Fahrt (Live-Status)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "For the trip (live status)"
+          }
+        }
+      }
+    },
+    "Einschalten" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turn on"
+          }
+        }
+      }
+    },
+    "An" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On"
+          }
+        }
+      }
+    },
+    "In den Einstellungen aus" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Off in Settings"
+          }
+        }
+      }
+    },
+    "Mitteilungen für Hissi sind ausgeschaltet." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notifications for Hissi are turned off."
+          }
+        }
+      }
+    },
+    "Ausschalten kannst du die Mitteilungen in den Einstellungen." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You can turn the notifications off in Settings."
+          }
+        }
+      }
+    },
+    "Hissi prüft deine Favoriten etwa alle 30 Minuten im Hintergrund und meldet sich, wenn ein Aufzug ausfällt oder wieder läuft. Wann das geschieht, bestimmt iOS – Meldungen können deshalb später kommen. In den Nächten auf Montag bis Freitag bleibt es von 0 bis 5 Uhr still." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hissi checks your favorites about every 30 minutes in the background and notifies you when an elevator breaks down or is working again. iOS decides when this happens, so notifications can arrive late. On the nights before Monday through Friday, it stays quiet from midnight to 5 a.m."
+          }
+        }
+      }
+    },
+    "Der Stromsparmodus pausiert die Hintergrundaktualisierung. Solange er an ist, kommen Alarme und Live-Status nur, während Hissi geöffnet ist." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Low Power Mode pauses background updates. While it is on, alerts and live status only come while Hissi is open."
+          }
+        }
+      }
+    },
+    "Die Hintergrundaktualisierung ist auf diesem Gerät eingeschränkt. Alarme und Live-Status kommen nur, während Hissi geöffnet ist." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Background updates are restricted on this device. Alerts and live status only come while Hissi is open."
+          }
+        }
+      }
+    },
+    "Die Hintergrundaktualisierung ist für Hissi ausgeschaltet. Alarme und Live-Status kommen nur, während Hissi geöffnet ist." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Background App Refresh is turned off for Hissi. Alerts and live status only come while Hissi is open."
+          }
+        }
+      }
+    },
     "accessibility.cloud" : {
       "shouldTranslate" : false
     },
