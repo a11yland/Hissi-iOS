@@ -356,6 +356,16 @@
         }
       }
     },
+    "Aufzug läuft wieder" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elevator working again"
+          }
+        }
+      }
+    },
     "Aufzug prüfen" : {
       "localizations" : {
         "en" : {

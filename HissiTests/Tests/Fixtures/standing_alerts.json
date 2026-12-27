@@ -1,0 +1,108 @@
+{
+  "comment": "Shared by Hissi-iOS (owner) and Hissi-Android. Each scenario starts with no baseline; each check's returned baseline feeds the next. expect: null, or the alert of that check. Service break: Mon-Fri nights 00:00-05:00 Europe/Berlin (service_break.json).",
+  "scenarios": [
+    {
+      "name": "first check seeds without alert",
+      "checks": [
+        { "at": "2026-12-19T12:00:00+01:00", "elevators": [ { "id": "a", "station": "S+U Pankow", "working": true }, { "id": "b", "station": "U Rosenthaler Platz", "working": false } ], "expect": null }
+      ]
+    },
+    {
+      "name": "breakdown",
+      "checks": [
+        { "at": "2026-12-19T12:00:00+01:00", "elevators": [ { "id": "a", "station": "S+U Pankow", "working": true } ], "expect": null },
+        { "at": "2026-12-19T12:30:00+01:00", "elevators": [ { "id": "a", "station": "S+U Pankow", "working": false } ], "expect": { "kind": "broke", "station": "S+U Pankow", "others": 0 } }
+      ]
+    },
+    {
+      "name": "repair",
+      "checks": [
+        { "at": "2026-12-19T12:00:00+01:00", "elevators": [ { "id": "a", "station": "S+U Pankow", "working": false } ], "expect": null },
+        { "at": "2026-12-19T12:30:00+01:00", "elevators": [ { "id": "a", "station": "S+U Pankow", "working": true } ], "expect": { "kind": "repaired", "station": "S+U Pankow", "others": 0 } }
+      ]
+    },
+    {
+      "name": "a standing disruption is not repeated",
+      "checks": [
+        { "at": "2026-12-19T12:00:00+01:00", "elevators": [ { "id": "a", "station": "S+U Pankow", "working": true } ], "expect": null },
+        { "at": "2026-12-19T12:30:00+01:00", "elevators": [ { "id": "a", "station": "S+U Pankow", "working": false } ], "expect": { "kind": "broke", "station": "S+U Pankow", "others": 0 } },
+        { "at": "2026-12-19T13:00:00+01:00", "elevators": [ { "id": "a", "station": "S+U Pankow", "working": false } ], "expect": null },
+        { "at": "2026-12-19T13:30:00+01:00", "elevators": [ { "id": "a", "station": "S+U Pankow", "working": false } ], "expect": null }
+      ]
+    },
+    {
+      "name": "bad news outranks a repair, and the repair is not announced later",
+      "checks": [
+        { "at": "2026-12-19T12:00:00+01:00", "elevators": [ { "id": "a", "station": "S+U Pankow", "working": false }, { "id": "b", "station": "U Rosenthaler Platz", "working": true } ], "expect": null },
+        { "at": "2026-12-19T12:30:00+01:00", "elevators": [ { "id": "a", "station": "S+U Pankow", "working": true }, { "id": "b", "station": "U Rosenthaler Platz", "working": false } ], "expect": { "kind": "broke", "station": "U Rosenthaler Platz", "others": 0 } },
+        { "at": "2026-12-19T13:00:00+01:00", "elevators": [ { "id": "a", "station": "S+U Pankow", "working": true }, { "id": "b", "station": "U Rosenthaler Platz", "working": false } ], "expect": null }
+      ]
+    },
+    {
+      "name": "several break in one check",
+      "checks": [
+        { "at": "2026-12-19T12:00:00+01:00", "elevators": [ { "id": "a", "station": "S+U Pankow", "working": true }, { "id": "b", "station": "U Rosenthaler Platz", "working": true }, { "id": "c", "station": "S Ostkreuz", "working": true } ], "expect": null },
+        { "at": "2026-12-19T12:30:00+01:00", "elevators": [ { "id": "a", "station": "S+U Pankow", "working": false }, { "id": "b", "station": "U Rosenthaler Platz", "working": false }, { "id": "c", "station": "S Ostkreuz", "working": false } ], "expect": { "kind": "broke", "station": "S+U Pankow", "others": 2 } }
+      ]
+    },
+    {
+      "name": "new favorite that is already broken",
+      "checks": [
+        { "at": "2026-12-19T12:00:00+01:00", "elevators": [ { "id": "a", "station": "S+U Pankow", "working": true } ], "expect": null },
+        { "at": "2026-12-19T12:30:00+01:00", "elevators": [ { "id": "a", "station": "S+U Pankow", "working": true }, { "id": "d", "station": "S Ostkreuz", "working": false } ], "expect": null },
+        { "at": "2026-12-19T13:00:00+01:00", "elevators": [ { "id": "a", "station": "S+U Pankow", "working": true }, { "id": "d", "station": "S Ostkreuz", "working": false } ], "expect": null },
+        { "at": "2026-12-19T13:30:00+01:00", "elevators": [ { "id": "a", "station": "S+U Pankow", "working": false }, { "id": "d", "station": "S Ostkreuz", "working": false } ], "expect": { "kind": "broke", "station": "S+U Pankow", "others": 0 } }
+      ]
+    },
+    {
+      "name": "removed favorite",
+      "checks": [
+        { "at": "2026-12-19T12:00:00+01:00", "elevators": [ { "id": "a", "station": "S+U Pankow", "working": true }, { "id": "b", "station": "U Rosenthaler Platz", "working": false } ], "expect": null },
+        { "at": "2026-12-19T12:30:00+01:00", "elevators": [ { "id": "a", "station": "S+U Pankow", "working": true } ], "expect": null },
+        { "at": "2026-12-19T13:00:00+01:00", "elevators": [ { "id": "a", "station": "S+U Pankow", "working": true }, { "id": "b", "station": "U Rosenthaler Platz", "working": false } ], "expect": null }
+      ]
+    },
+    {
+      "name": "broken, unknown, broken again, then working",
+      "checks": [
+        { "at": "2026-12-19T12:00:00+01:00", "elevators": [ { "id": "a", "station": "S+U Pankow", "working": true } ], "expect": null },
+        { "at": "2026-12-19T12:30:00+01:00", "elevators": [ { "id": "a", "station": "S+U Pankow", "working": false } ], "expect": { "kind": "broke", "station": "S+U Pankow", "others": 0 } },
+        { "at": "2026-12-19T13:00:00+01:00", "elevators": [ { "id": "a", "station": "S+U Pankow", "working": null } ], "expect": null },
+        { "at": "2026-12-19T13:30:00+01:00", "elevators": [ { "id": "a", "station": "S+U Pankow", "working": false } ], "expect": null },
+        { "at": "2026-12-19T14:00:00+01:00", "elevators": [ { "id": "a", "station": "S+U Pankow", "working": true } ], "expect": { "kind": "repaired", "station": "S+U Pankow", "others": 0 } }
+      ]
+    },
+    {
+      "name": "working, unknown, then broken alerts",
+      "checks": [
+        { "at": "2026-12-19T12:00:00+01:00", "elevators": [ { "id": "a", "station": "S+U Pankow", "working": true } ], "expect": null },
+        { "at": "2026-12-19T12:30:00+01:00", "elevators": [ { "id": "a", "station": "S+U Pankow", "working": null } ], "expect": null },
+        { "at": "2026-12-19T13:00:00+01:00", "elevators": [ { "id": "a", "station": "S+U Pankow", "working": false } ], "expect": { "kind": "broke", "station": "S+U Pankow", "others": 0 } }
+      ]
+    },
+    {
+      "name": "Monday night: broken at 04:30 and works at 05:10 is not announced",
+      "checks": [
+        { "at": "2026-12-20T23:00:00+01:00", "elevators": [ { "id": "a", "station": "S+U Pankow", "working": true } ], "expect": null },
+        { "at": "2026-12-21T04:30:00+01:00", "elevators": [ { "id": "a", "station": "S+U Pankow", "working": false } ], "expect": null },
+        { "at": "2026-12-21T05:10:00+01:00", "elevators": [ { "id": "a", "station": "S+U Pankow", "working": true } ], "expect": null }
+      ]
+    },
+    {
+      "name": "Monday night: broken at 04:30 and still broken at 05:10 is announced then",
+      "checks": [
+        { "at": "2026-12-20T23:00:00+01:00", "elevators": [ { "id": "a", "station": "S+U Pankow", "working": true } ], "expect": null },
+        { "at": "2026-12-21T04:30:00+01:00", "elevators": [ { "id": "a", "station": "S+U Pankow", "working": false } ], "expect": null },
+        { "at": "2026-12-21T05:10:00+01:00", "elevators": [ { "id": "a", "station": "S+U Pankow", "working": false } ], "expect": { "kind": "broke", "station": "S+U Pankow", "others": 0 } }
+      ]
+    },
+    {
+      "name": "Saturday night: breakdown at 04:30 alerts",
+      "checks": [
+        { "at": "2026-12-25T23:00:00+01:00", "elevators": [ { "id": "a", "station": "S+U Pankow", "working": true } ], "expect": null },
+        { "at": "2026-12-26T04:30:00+01:00", "elevators": [ { "id": "a", "station": "S+U Pankow", "working": false } ], "expect": { "kind": "broke", "station": "S+U Pankow", "others": 0 } },
+        { "at": "2026-12-26T05:10:00+01:00", "elevators": [ { "id": "a", "station": "S+U Pankow", "working": false } ], "expect": null }
+      ]
+    }
+  ]
+}
