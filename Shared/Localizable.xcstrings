@@ -756,12 +756,12 @@
         }
       }
     },
-    "Etwas funktioniert nicht oder ist für dich nicht barrierefrei? Melde es auf GitHub (Konto nötig) oder schreib eine E-Mail – die Adresse steht auf der Support-Seite." : {
+    "Etwas funktioniert nicht oder ist für dich nicht barrierefrei? Melde es auf GitHub (Konto nötig) oder schreib eine E-Mail – die Adresse steht auf der Support-Seite. Hissi gefällt dir? Eine Bewertung im App Store hilft anderen, die App zu finden." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Something doesn't work or isn't accessible to you? Report it on GitHub (account needed) or send an e-mail – the address is on the support page."
+            "value" : "Something doesn't work or isn't accessible to you? Report it on GitHub (account needed) or send an e-mail – the address is on the support page. You like Hissi? A rating in the App Store helps others find the app."
           }
         }
       }
@@ -946,6 +946,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hesse"
+          }
+        }
+      }
+    },
+    "Hissi bewerten" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rate Hissi"
           }
         }
       }
@@ -1882,6 +1892,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pick an elevator from the list to see its status and location."
+          }
+        }
+      }
+    },
+    "Öffnet den App Store" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opens the App Store"
           }
         }
       }

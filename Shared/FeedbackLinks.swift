@@ -36,6 +36,10 @@ nonisolated enum FeedbackLinks {
             : URL(string: "https://hissi.app/support/")!
     }
 
+    // The rating page of the App Store listing (Hissi-Web's appStoreID). It
+    // opens the store app, where the rating is written.
+    static let rateApp = URL(string: "https://apps.apple.com/app/id6817517722?action=write-review")!
+
     // RFC 3986 unreserved characters; everything else in a query value is
     // percent-encoded.
     private static let unreserved = CharacterSet(charactersIn: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~")

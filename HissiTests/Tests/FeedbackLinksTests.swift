@@ -44,4 +44,8 @@ import Testing
         #expect(FeedbackLinks.support(language: "fr").absoluteString == "https://hissi.app/support/")
         #expect(FeedbackLinks.support(language: nil).absoluteString == "https://hissi.app/support/")
     }
+
+    @Test func rateAppOpensTheWriteReviewPage() {
+        #expect(FeedbackLinks.rateApp.absoluteString == "https://apps.apple.com/app/id6817517722?action=write-review")
+    }
 }

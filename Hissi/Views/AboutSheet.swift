@@ -76,9 +76,12 @@ struct AboutSheet: View {
                 // e-mail address for everyone without a GitHub account
                 // (a11yland/Hissi#10).
                 Section("Feedback") {
-                    Text("Etwas funktioniert nicht oder ist für dich nicht barrierefrei? Melde es auf GitHub (Konto nötig) oder schreib eine E-Mail – die Adresse steht auf der Support-Seite.")
+                    Text("Etwas funktioniert nicht oder ist für dich nicht barrierefrei? Melde es auf GitHub (Konto nötig) oder schreib eine E-Mail – die Adresse steht auf der Support-Seite. Hissi gefällt dir? Eine Bewertung im App Store hilft anderen, die App zu finden.")
                         .font(.subheadline)
                         .foregroundStyle(Color.hissiTextSecondary)
+                    // First: the rating is the one row for praise and an overall
+                    // verdict; faults and barriers go to the rows below.
+                    LinkRow(title: "Hissi bewerten", destination: FeedbackLinks.rateApp, hint: "Öffnet den App Store")
                     LinkRow(title: "Barriere melden", destination: FeedbackLinks.reportBarrier(language: language, appInfo: appInfo))
                     LinkRow(title: "Support und Kontakt", destination: FeedbackLinks.support(language: language))
                 }
@@ -148,10 +151,12 @@ struct AboutSheet: View {
 }
 
 // A list row that opens a web page: title left, an outward arrow right so
-// the row says it leaves the app.
+// the row says it leaves the app. `hint` says where it leads, for a row whose
+// title doesn't (VoiceOver reads it after the title).
 private struct LinkRow: View {
     let title: LocalizedStringKey
     let destination: URL
+    var hint: LocalizedStringKey? = nil
 
     var body: some View {
         Link(destination: destination) {
@@ -164,6 +169,7 @@ private struct LinkRow: View {
                     .accessibilityHidden(true)
             }
         }
+        .accessibilityHint(hint ?? "")
     }
 }
 
