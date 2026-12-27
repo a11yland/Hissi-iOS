@@ -44,6 +44,10 @@ enum BackgroundRefreshManager {
     }
 
     private static func handle(task: BGAppRefreshTask) {
+        // The test log of the standing alerts counts every run (FR21a).
+        if FeatureToggle.standingAlerts {
+            AlertLogStore.recordRun(at: Date())
+        }
         // Schedule the next refresh before doing work.
         schedule()
 

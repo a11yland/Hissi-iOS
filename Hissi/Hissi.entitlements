@@ -10,5 +10,7 @@
 	<string>$(TeamIdentifierPrefix)com.a11yland.LiftBoy</string>
 	<key>com.apple.developer.carplay-driving-task</key>
 	<true/>
+	<key>com.apple.developer.usernotifications.time-sensitive</key>
+	<true/>
 </dict>
 </plist>

@@ -22,6 +22,9 @@ enum RefreshFanOut {
         ElevatorCache.save(elevators)
         WidgetCenter.shared.reloadAllTimelines()
         WatchSync.shared.push(elevators)
+        // Before the live status update: a running one alerts by itself, and
+        // process() stays silent for it even if that update ends the activity.
+        await StandingAlertsController.shared.process(elevators)
         await LiveActivityController.shared.refresh(with: elevators, previous: previous)
     }
 

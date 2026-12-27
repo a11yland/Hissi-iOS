@@ -342,7 +342,10 @@ foreground (`scenePhase → .active`), on pull-to-refresh, and via a toolbar
 button. On `scenePhase → .background` it schedules a `BGAppRefreshTask`
 (`BackgroundRefreshManager`): the handler re-fetches the favorites, updates
 `ElevatorCache`, reloads the widget timelines and pushes to the watch, so the
-mirrors stay fresh between foreground sessions.
+mirrors stay fresh between foreground sessions. Every refresh path runs the
+same fan-out (`RefreshFanOut.distribute`), which also feeds the standing alerts
+(`StandingAlertsController.process`, behind a toggle: a notification on a change
+per favorite, baseline and rules in `Shared/StandingAlerts.swift`; see CLAUDE.md).
 
 While a **live status** (Live Activity) runs, both cadences tighten to
 `RefreshInterval.liveStatusMinutes` (10): the foreground poll reads the running state
