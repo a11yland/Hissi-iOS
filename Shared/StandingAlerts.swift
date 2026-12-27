@@ -96,4 +96,28 @@ nonisolated enum StandingAlerts {
 
         return (alert, AlertBaseline(known: currentIds, broken: stillBroken))
     }
+
+    // The test log's entry for a posted alert. The disruption's start is the
+    // provider's statusSince of the elevator the alert names: the first one
+    // that broke since `baseline`, not one at that station that was out of
+    // service before, whose earlier start would overstate the delay. Repairs
+    // have no start. `baseline` is the one `evaluate` compared against.
+    static func logEntry(
+        for alert: StandingAlert,
+        baseline: AlertBaseline?,
+        current: [MonitoredElevator],
+        postedAt: Date
+    ) -> AlertLog.Entry {
+        switch alert {
+        case .broke(let station, _):
+            let start = current.first {
+                $0.isWorking == false
+                    && baseline?.known.contains($0.id) == true
+                    && baseline?.broken.contains($0.id) == false
+            }?.statusSince
+            return AlertLog.Entry(postedAt: postedAt, disruptionStart: start, kind: .broke, station: station)
+        case .repaired(let station, _):
+            return AlertLog.Entry(postedAt: postedAt, disruptionStart: nil, kind: .repaired, station: station)
+        }
+    }
 }

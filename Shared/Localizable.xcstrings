@@ -2438,6 +2438,46 @@
           }
         }
       }
+    },
+    "Alarm-Protokoll" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alert log"
+          }
+        }
+      }
+    },
+    "Protokoll teilen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Share log"
+          }
+        }
+      }
+    },
+    "%lld Läufe, %lld Alarme, Median %lld min" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld runs, %2$lld alerts, median %3$lld min"
+          }
+        }
+      }
+    },
+    "%lld Läufe, %lld Alarme, noch kein Median" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld runs, %2$lld alerts, no median yet"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

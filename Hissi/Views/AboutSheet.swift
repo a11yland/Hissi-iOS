@@ -9,6 +9,9 @@ import SwiftUI
 // has a section of its own instead of a paragraph the close button hides.
 struct AboutSheet: View {
     @Environment(\.dismiss) private var dismiss
+    // The standing alerts' test log, loaded when the sheet appears (TestFlight
+    // with the toggle on only).
+    @State private var alertLog = AlertLog()
 
     private var shortVersion: String? {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
@@ -110,8 +113,19 @@ struct AboutSheet: View {
                     LabeledContent("Version", value: version)
                 }
                 .hissiRows()
+
+                if FeatureToggle.standingAlerts {
+                    Section("Alarm-Protokoll") {
+                        Text(alertLogSummary)
+                            .font(.subheadline)
+                            .foregroundStyle(Color.hissiTextSecondary)
+                        ShareLink("Protokoll teilen", item: alertLog.text)
+                    }
+                    .hissiRows()
+                }
             }
             .hissiList()
+            .onAppear { alertLog = AlertLogStore.load() }
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
@@ -121,6 +135,17 @@ struct AboutSheet: View {
         }
         .presentationDragIndicator(.visible)
         .presentationBackground(Color.hissiBackground)
+    }
+
+    // Runs, alerts and the median delay of the release question (AlertLog).
+    private var alertLogSummary: String {
+        let runs = alertLog.runs.count
+        let alerts = alertLog.alerts.count
+        // In words without a median: VoiceOver reads a dash as "Strich".
+        guard let median = alertLog.summary().medianDelay else {
+            return String(localized: "\(runs) Läufe, \(alerts) Alarme, noch kein Median")
+        }
+        return String(localized: "\(runs) Läufe, \(alerts) Alarme, Median \(Int(median / 60)) min")
     }
 
     // Icon, name and tagline — the sheet's title, one VoiceOver element and

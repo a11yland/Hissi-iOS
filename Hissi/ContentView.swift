@@ -9,6 +9,8 @@ struct ContentView: View {
     // one live status and it outlives any view — it even outlives the app
     // process.
     @ObservedObject private var liveStatus = LiveActivityController.shared
+    // A tap on a standing alert's notification opens the favorites (FR21a).
+    @ObservedObject private var standingAlerts = StandingAlertsController.shared
     // Session-only: resets to .system on every cold start by design.
     @State private var appearance: AppAppearance = .system
 
@@ -193,6 +195,12 @@ struct ContentView: View {
         // A widget's tap opens the list it shows (FR23).
         .onOpenURL { url in
             guard let link = AppDeepLink(url) else { return }
+            open(link)
+        }
+        // initial: a notification tap can arrive before this view exists.
+        .onChange(of: standingAlerts.pendingLink, initial: true) { _, link in
+            guard let link else { return }
+            standingAlerts.consumePendingLink()
             open(link)
         }
     }
