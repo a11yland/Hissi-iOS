@@ -436,6 +436,16 @@
         }
       }
     },
+    "Bewertung im App Store" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rating in the App Store"
+          }
+        }
+      }
+    },
     "Das Widget „In der Nähe“ zeigt jetzt die nächsten Stationen mit ihrem Status, auch wenn alle Aufzüge laufen." : {
       "localizations" : {
         "en" : {
@@ -682,6 +692,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Elevator data comes from accessibility.cloud, a project by the non-profit Sozialhelden e.V."
+          }
+        }
+      }
+    },
+    "Die Detailansicht zeigt, wie oft ein Aufzug in den letzten 90 Tagen gestört war und wie lange." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The detail view shows how often an elevator was out of service in the last 90 days, and for how long."
           }
         }
       }
@@ -1753,6 +1773,16 @@
         }
       }
     },
+    "Unter „Über Hissi“ findest du jetzt „Hissi bewerten“. Eine Bewertung hilft anderen, die App zu finden." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Under “About Hissi” you now find “Rate Hissi”. A rating helps others find the app."
+          }
+        }
+      }
+    },
     "Unter „Über Hissi“ meldest du Probleme direkt an uns, auf GitHub oder per E-Mail." : {
       "localizations" : {
         "en" : {
@@ -1872,6 +1902,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "For how long"
+          }
+        }
+      }
+    },
+    "Wie zuverlässig ist ein Aufzug?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "How reliable is an elevator?"
           }
         }
       }

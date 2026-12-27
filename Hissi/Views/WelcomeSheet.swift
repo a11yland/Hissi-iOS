@@ -225,6 +225,20 @@ struct WhatsNewSheet: View {
                 title: "Hissi in CarPlay",
                 detail: "Im Auto siehst du deine Stationen und den Status ihrer Aufzüge."
             )
+        case "1.8.0":
+            // What the detail gained first, the rating last. The alerts row
+            // joins them only if the toggle is on in the release
+            // (a11yland/Hissi#40, step 2).
+            FeatureRow(
+                symbol: "clock.arrow.circlepath",
+                title: "Wie zuverlässig ist ein Aufzug?",
+                detail: "Die Detailansicht zeigt, wie oft ein Aufzug in den letzten 90 Tagen gestört war und wie lange."
+            )
+            FeatureRow(
+                symbol: "star.bubble",
+                title: "Bewertung im App Store",
+                detail: "Unter „Über Hissi“ findest du jetzt „Hissi bewerten“. Eine Bewertung hilft anderen, die App zu finden."
+            )
         default:
             EmptyView()
         }
