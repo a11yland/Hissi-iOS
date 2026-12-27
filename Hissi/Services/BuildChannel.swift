@@ -2,29 +2,22 @@ import Foundation
 import StoreKit
 
 // Decides the feature toggles at launch (FeatureToggle.adopt). DEBUG builds
-// follow a launch argument; Release builds are on in TestFlight only.
+// follow a launch argument. Release builds are on in TestFlight only, which
+// StoreKit answers asynchronously: until then, and when it gives no answer,
+// the decision of the last launch stands.
 nonisolated enum BuildChannel {
+    #if DEBUG
     static var standingAlerts: Bool {
-        #if DEBUG
         UserDefaults.standard.bool(forKey: FeatureToggle.standingAlertsArgument)
-        #else
-        isTestFlight
-        #endif
     }
+    #endif
 
-    // TestFlight installs carry a sandbox receipt. Not reliable on Mac
-    // Catalyst, where isTestFlightOnMac resolves it instead.
-    static var isTestFlight: Bool {
-        Bundle.main.appStoreReceiptURL?.lastPathComponent == "sandboxReceipt"
-    }
-
-    // Mac Catalyst: StoreKit's answer, nil when it gives none. Apple's
-    // AppStore.Environment doc: "Sandbox" for the App Store Sandbox and apps
-    // downloaded from TestFlight. Reads AppTransaction.shared only; refresh()
-    // can prompt for a sign-in and is not called.
-    static func isTestFlightOnMac() async -> Bool? {
-        let result = try? await AppTransaction.shared
-        guard case .verified(let transaction)? = result else { return nil }
+    // nil when StoreKit gives no verified answer. AppStore.Environment is
+    // `.sandbox` for the App Store sandbox and for apps from TestFlight, on
+    // iOS and on the Mac. Reads AppTransaction.shared only; refresh() can
+    // prompt for a sign-in and is not called.
+    static func isTestFlight() async -> Bool? {
+        guard case .verified(let transaction)? = try? await AppTransaction.shared else { return nil }
         return transaction.environment == .sandbox
     }
 }

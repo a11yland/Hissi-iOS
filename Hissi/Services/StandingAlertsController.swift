@@ -1,5 +1,6 @@
 import Combine
 import Foundation
+import UIKit
 import UserNotifications
 
 // Standing disruption alerts (a11yland/Hissi#40, FR21a): one local notification
@@ -78,6 +79,10 @@ final class StandingAlertsController: NSObject, ObservableObject, UNUserNotifica
         // A running live status alerts by itself and takes precedence. The
         // baseline has moved above, so the change is announced once.
         guard !LiveActivityController.shared.isRunning else { return }
+        // With the app in front the favorites show the change and announce
+        // it; a notification would not be presented, and the test log
+        // measures what reaches the user while the app is not open.
+        guard UIApplication.shared.applicationState != .active else { return }
         await post(alert, elevators: elevators)
     }
 
