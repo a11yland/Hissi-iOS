@@ -372,6 +372,51 @@
       }
     },
     {
+      "name": "planned end after now of an elevator that works is a gap",
+      "now": "2026-12-27T12:00:00+01:00",
+      "isWorking": true,
+      "spans": [
+        {
+          "status": "out_of_service",
+          "start": "2026-12-27T08:00:00+01:00",
+          "end": "2027-01-27T08:00:00+01:00"
+        }
+      ],
+      "expected": {
+        "shown": "nothing",
+        "count": 0,
+        "totalSeconds": 0,
+        "disruptions": []
+      }
+    },
+    {
+      "name": "planned end after now that a later span superseded is left out",
+      "now": "2026-12-27T12:00:00+01:00",
+      "spans": [
+        {
+          "status": "out_of_service",
+          "start": "2026-12-01T08:00:00+01:00",
+          "end": "2027-01-01T08:00:00+01:00"
+        },
+        {
+          "status": "out_of_service",
+          "start": "2026-12-10T08:00:00+01:00",
+          "end": "2026-12-10T12:00:00+01:00"
+        }
+      ],
+      "expected": {
+        "shown": "disruptions",
+        "count": 1,
+        "totalSeconds": 14400,
+        "disruptions": [
+          {
+            "start": "2026-12-10T08:00:00+01:00",
+            "end": "2026-12-10T12:00:00+01:00"
+          }
+        ]
+      }
+    },
+    {
       "name": "planned end after now counts as running",
       "now": "2026-12-27T12:00:00+01:00",
       "spans": [

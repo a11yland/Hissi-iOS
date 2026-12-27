@@ -37,7 +37,9 @@ struct DisruptionHistorySection: View {
                         showsAll.toggle()
                     } label: {
                         // The whole label row is the hit area: at least 44 pt tall.
-                        Text(showsAll ? "Weniger anzeigen" : "Alle anzeigen")
+                        // Two Texts, not one with a ternary: each literal
+                        // is a localization key for certain.
+                        (showsAll ? Text("Weniger anzeigen") : Text("Alle anzeigen"))
                             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                             .contentShape(Rectangle())
                     }

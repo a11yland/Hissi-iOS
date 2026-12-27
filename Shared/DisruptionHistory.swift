@@ -8,11 +8,12 @@ import Foundation
 // The rules apply in the issue's order: window, merge, service break, minimum
 // length, union. A running span ends at `now` for all arithmetic.
 //
-// A span without an end is not always running: the source leaves some open
-// after the elevator was repaired (AccessibilityCloudClient.currentSpan, seen
-// 2026-11-29). It runs only while it is the elevator's newest span and the
-// elevator is not reported as working. Otherwise its end is not on record;
-// it is left out and counts as a gap, never as a guess (D3).
+// A span without an end, or with a planned end still ahead, is not always
+// running: the source leaves some open after the elevator was repaired
+// (AccessibilityCloudClient.currentSpan, seen 2026-11-29). It runs only while
+// it is the elevator's newest span and the elevator is not reported as
+// working. Otherwise its real end is not on record; it is left out and counts
+// as a gap, never as a guess (D3).
 //
 // Dates: the history writes days and months ("Ab 3. Dezember"), the one
 // exception to the relative times of MonitoredElevator. The issue asks for
@@ -66,7 +67,7 @@ nonisolated enum DisruptionHistory {
     // the elevator's current status, nil when unknown.
     static func evaluate(_ spans: [Span], isWorking: Bool? = nil, now: Date) -> Display {
         let windowStart = now.addingTimeInterval(-windowSeconds)
-        // The newest start on record: a span without an end that began before
+        // The newest start on record: a span not yet ended that began before
         // it has been superseded.
         let newestStart = spans.map(\.start).filter { $0 <= now }.max()
         var unknownSeen = false
@@ -81,9 +82,9 @@ nonisolated enum DisruptionHistory {
             case .unknown:
                 unknownSeen = true
             case .outOfService:
-                // No end on record, but a newer span or a working elevator
+                // Not ended on record, but a newer span or a working elevator
                 // says it is over: when, nobody knows. A gap, like `unknown`.
-                if span.end == nil, isWorking == true || newestStart.map({ $0 > span.start }) == true {
+                if isRunning, isWorking == true || newestStart.map({ $0 > span.start }) == true {
                     unknownSeen = true
                     continue
                 }
