@@ -1,0 +1,42 @@
+{
+  "docs": [
+    {
+      "id": 811,
+      "elevator": [101],
+      "operational_status": "out_of_service",
+      "start_date": "2026-12-10T07:00:00.000Z",
+      "end_date": "2026-12-10T09:00:00.000Z"
+    },
+    {
+      "id": 812,
+      "elevator": [101],
+      "operational_status": "out_of_service",
+      "start_date": "2026-12-25T10:00:00.000Z"
+    },
+    {
+      "id": 813,
+      "elevator": [101],
+      "operational_status": "unknown",
+      "start_date": "2026-12-20T08:00:00.000Z",
+      "end_date": "2026-12-20T08:30:00.000Z"
+    },
+    {
+      "id": 814,
+      "elevator": [101],
+      "operational_status": "operational",
+      "start_date": "2026-12-01T00:00:00.000Z",
+      "end_date": "2026-12-02T00:00:00.000Z"
+    },
+    {
+      "id": 815,
+      "elevator": [101],
+      "operational_status": "out_of_service"
+    }
+  ],
+  "totalDocs": 5,
+  "limit": 500,
+  "totalPages": 1,
+  "page": 1,
+  "hasPrevPage": false,
+  "hasNextPage": false
+}

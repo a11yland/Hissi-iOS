@@ -45,6 +45,11 @@ struct ElevatorDetailView: View {
     // the service refreshes them.
     @State private var refreshed: MonitoredElevator?
 
+    // The spans behind the past disruptions (FR27), loaded when the view
+    // opens. nil while loading, offline or after a failed request: the section
+    // is then left out.
+    @State private var historySpans: [DisruptionHistory.Span]?
+
     // Favorites refresh while the view is open (e.g. right after favoriting a
     // status-less search result) — prefer the service's live copy over the
     // pushed snapshot, then the view's own refresh. A refreshed seed record
@@ -56,6 +61,12 @@ struct ElevatorDetailView: View {
     }
 
     private var status: ElevatorStatus { .init(isWorking: elevator.isWorking) }
+
+    // Derived, not stored: the rules read the current status, which a refresh
+    // may change while the view is open.
+    private var history: DisruptionHistory.Display? {
+        historySpans.map { DisruptionHistory.evaluate($0, isWorking: elevator.isWorking, now: Date()) }
+    }
 
     // Whether the landscape column's last row is on screen — drives the
     // overflow fade. Starts false so the fade never flashes before the
@@ -131,6 +142,9 @@ struct ElevatorDetailView: View {
                         if mapActionsAsRows {
                             mapActionsSection(coordinate)
                         }
+                        if let history {
+                            DisruptionHistorySection(display: history)
+                        }
                         bottomSentinel
                     }
                     .hissiList()
@@ -167,6 +181,10 @@ struct ElevatorDetailView: View {
                     }
                     if let scene = lookAroundScene {
                         lookAroundRow(scene)
+                    }
+                    // Last on purpose: its late arrival must not move anything above it.
+                    if let history {
+                        DisruptionHistorySection(display: history)
                     }
                 }
                 .hissiList()
@@ -218,6 +236,12 @@ struct ElevatorDetailView: View {
             let merged = StatusMerge.apply(record, to: initial)
             refreshed = merged
             onRefreshed?(merged)
+        }
+        // Past disruptions for this elevator: one request, reused for 30
+        // minutes (DisruptionHistoryStore), so reopening the detail is free.
+        .task(id: initial.id) {
+            historySpans = nil
+            historySpans = await DisruptionHistoryStore.shared.spans(for: initial.id)
         }
     }
 

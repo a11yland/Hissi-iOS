@@ -120,6 +120,9 @@ grouping are the same on iOS and Android and are documented centrally:
   (`FavoritesStore.removeLegacyFavoritesIfNeeded`, iOS app only — it owns the
   favorites).
 - `SearchService` drives the two-phase search.
+- The detail's past disruptions (FR27) are one `status-spans` request per
+  elevator, cached 30 min in `DisruptionHistoryStore`; the rules and texts are
+  pure in `DisruptionHistory`. Not in lists, widgets or the watch.
 
 Beyond status, `MonitoredElevator` also carries `sourceName`, `organizationName`,
 a `stateExplanation` and the station's `latitude`/`longitude` (from the seed —
