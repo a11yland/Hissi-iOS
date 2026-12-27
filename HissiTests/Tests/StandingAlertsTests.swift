@@ -164,6 +164,42 @@ import Testing
         #expect(result.baseline?.broken == ["b"])
     }
 
+    // MARK: - Log entry
+
+    // Two favorites at one station, one out of service for a week: the entry
+    // takes the start of the one that just broke, or the delay is a week.
+    @Test func logEntryTakesTheStartOfTheElevatorThatJustBroke() throws {
+        let posted = try date("2026-12-22T10:20:00+01:00")
+        let weekAgo = try date("2026-12-15T09:00:00+01:00")
+        let justNow = try date("2026-12-22T10:00:00+01:00")
+        var old = elevator("a", station: "S+U Pankow", working: false)
+        old.statusSince = weekAgo
+        var new = elevator("b", station: "S+U Pankow", working: false)
+        new.statusSince = justNow
+        let baseline = AlertBaseline(known: ["a", "b"], broken: ["a"])
+
+        let result = StandingAlerts.evaluate(baseline: baseline, current: [old, new], now: posted)
+        let alert = try #require(result.alert)
+        let entry = StandingAlerts.logEntry(for: alert, baseline: baseline, current: [old, new], postedAt: posted)
+
+        #expect(entry.kind == .broke)
+        #expect(entry.station == "S+U Pankow")
+        #expect(entry.disruptionStart == justNow)
+        #expect(entry.delay == TimeInterval(20 * 60))
+    }
+
+    @Test func logEntryOfARepairHasNoStart() throws {
+        let posted = try date("2026-12-22T10:20:00+01:00")
+        let entry = StandingAlerts.logEntry(
+            for: .repaired(station: "S+U Pankow", others: 0),
+            baseline: AlertBaseline(known: ["a"], broken: ["a"]),
+            current: [elevator("a", station: "S+U Pankow", working: true)],
+            postedAt: posted
+        )
+        #expect(entry.kind == .repaired)
+        #expect(entry.disruptionStart == nil)
+    }
+
     // MARK: - Alert text
 
     @Test func brokeSpeaksTheStationAndIsTimeSensitive() {
