@@ -13,6 +13,8 @@ import Testing
     private struct Case: Decodable {
         let name: String
         let now: String
+        // The elevator's current status; absent when the case does not say.
+        let isWorking: Bool?
         let spans: [SpanCase]
         let expected: ExpectedCase
     }
@@ -70,7 +72,11 @@ import Testing
         let cases = try fixture().cases
         #expect(!cases.isEmpty)
         for testCase in cases {
-            let result = DisruptionHistory.evaluate(try spans(testCase.spans), now: try date(testCase.now))
+            let result = DisruptionHistory.evaluate(
+                try spans(testCase.spans),
+                isWorking: testCase.isWorking,
+                now: try date(testCase.now)
+            )
             let want = try expected(testCase.expected)
             #expect(result == want, "\(testCase.name)")
             if case .disruptions(let summary) = result {

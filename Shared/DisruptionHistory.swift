@@ -8,6 +8,12 @@ import Foundation
 // The rules apply in the issue's order: window, merge, service break, minimum
 // length, union. A running span ends at `now` for all arithmetic.
 //
+// A span without an end is not always running: the source leaves some open
+// after the elevator was repaired (AccessibilityCloudClient.currentSpan, seen
+// 2026-11-29). It runs only while it is the elevator's newest span and the
+// elevator is not reported as working. Otherwise its end is not on record;
+// it is left out and counts as a gap, never as a guess (D3).
+//
 // Dates: the history writes days and months ("Ab 3. Dezember"), the one
 // exception to the relative times of MonitoredElevator. The issue asks for
 // dates; "vor 3 Wochen" would not say when a disruption happened.
@@ -56,9 +62,13 @@ nonisolated enum DisruptionHistory {
         case disruptions(Summary)
     }
 
-    // The rules, in the issue's order. Pure and unit-tested.
-    static func evaluate(_ spans: [Span], now: Date) -> Display {
+    // The rules, in the issue's order. Pure and unit-tested. `isWorking` is
+    // the elevator's current status, nil when unknown.
+    static func evaluate(_ spans: [Span], isWorking: Bool? = nil, now: Date) -> Display {
         let windowStart = now.addingTimeInterval(-windowSeconds)
+        // The newest start on record: a span without an end that began before
+        // it has been superseded.
+        let newestStart = spans.map(\.start).filter { $0 <= now }.max()
         var unknownSeen = false
         var periods: [Period] = []
         for span in spans {
@@ -71,6 +81,12 @@ nonisolated enum DisruptionHistory {
             case .unknown:
                 unknownSeen = true
             case .outOfService:
+                // No end on record, but a newer span or a working elevator
+                // says it is over: when, nobody knows. A gap, like `unknown`.
+                if span.end == nil, isWorking == true || newestStart.map({ $0 > span.start }) == true {
+                    unknownSeen = true
+                    continue
+                }
                 periods.append(Period(start: span.start, end: end, isRunning: isRunning))
             }
         }

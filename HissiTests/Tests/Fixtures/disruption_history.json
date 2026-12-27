@@ -250,6 +250,128 @@
       }
     },
     {
+      "name": "open span that a later open span superseded is left out",
+      "now": "2026-12-27T12:00:00+01:00",
+      "spans": [
+        {
+          "status": "out_of_service",
+          "start": "2026-10-20T08:00:00+02:00",
+          "end": null
+        },
+        {
+          "status": "out_of_service",
+          "start": "2026-12-27T08:00:00+01:00",
+          "end": null
+        }
+      ],
+      "expected": {
+        "shown": "disruptions",
+        "count": 1,
+        "totalSeconds": 14400,
+        "disruptions": [
+          {
+            "start": "2026-12-27T08:00:00+01:00",
+            "end": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "open span that a later ended span superseded is left out",
+      "now": "2026-12-27T12:00:00+01:00",
+      "spans": [
+        {
+          "status": "out_of_service",
+          "start": "2026-12-01T08:00:00+01:00",
+          "end": null
+        },
+        {
+          "status": "out_of_service",
+          "start": "2026-12-10T08:00:00+01:00",
+          "end": "2026-12-10T12:00:00+01:00"
+        }
+      ],
+      "expected": {
+        "shown": "disruptions",
+        "count": 1,
+        "totalSeconds": 14400,
+        "disruptions": [
+          {
+            "start": "2026-12-10T08:00:00+01:00",
+            "end": "2026-12-10T12:00:00+01:00"
+          }
+        ]
+      }
+    },
+    {
+      "name": "superseded open span alone is a gap, not a clear history",
+      "now": "2026-12-27T12:00:00+01:00",
+      "spans": [
+        {
+          "status": "out_of_service",
+          "start": "2026-12-01T08:00:00+01:00",
+          "end": null
+        },
+        {
+          "status": "unknown",
+          "start": "2026-08-01T08:00:00+02:00",
+          "end": "2026-08-01T09:00:00+02:00"
+        },
+        {
+          "status": "out_of_service",
+          "start": "2026-12-10T08:00:00+01:00",
+          "end": "2026-12-10T08:30:00+01:00"
+        }
+      ],
+      "expected": {
+        "shown": "nothing",
+        "count": 0,
+        "totalSeconds": 0,
+        "disruptions": []
+      }
+    },
+    {
+      "name": "open span of an elevator that works is a gap",
+      "now": "2026-12-27T12:00:00+01:00",
+      "isWorking": true,
+      "spans": [
+        {
+          "status": "out_of_service",
+          "start": "2026-12-27T08:00:00+01:00",
+          "end": null
+        }
+      ],
+      "expected": {
+        "shown": "nothing",
+        "count": 0,
+        "totalSeconds": 0,
+        "disruptions": []
+      }
+    },
+    {
+      "name": "open span of an elevator that is out of service runs",
+      "now": "2026-12-27T12:00:00+01:00",
+      "isWorking": false,
+      "spans": [
+        {
+          "status": "out_of_service",
+          "start": "2026-12-27T08:00:00+01:00",
+          "end": null
+        }
+      ],
+      "expected": {
+        "shown": "disruptions",
+        "count": 1,
+        "totalSeconds": 14400,
+        "disruptions": [
+          {
+            "start": "2026-12-27T08:00:00+01:00",
+            "end": null
+          }
+        ]
+      }
+    },
+    {
       "name": "planned end after now counts as running",
       "now": "2026-12-27T12:00:00+01:00",
       "spans": [
