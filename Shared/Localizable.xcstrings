@@ -2538,6 +2538,16 @@
           }
         }
       }
+    },
+    "Weniger anzeigen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show fewer"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

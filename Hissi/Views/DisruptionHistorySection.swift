@@ -6,7 +6,8 @@ import SwiftUI
 //
 // Screen readers: the title is a heading, the summary one element, each
 // disruption one element with its full sentence. The five newest show; the
-// rest expand in place behind "Alle anzeigen".
+// rest expand in place behind "Alle anzeigen", which then reads "Weniger
+// anzeigen": the button stays, so the focus stays on it.
 struct DisruptionHistorySection: View {
     let display: DisruptionHistory.Display
 
@@ -31,12 +32,12 @@ struct DisruptionHistorySection: View {
                 ForEach(shown, id: \.self) { disruption in
                     Text(DisruptionHistory.rowText(disruption))
                 }
-                if !showsAll && summary.count > Self.initialCount {
+                if summary.count > Self.initialCount {
                     Button {
-                        showsAll = true
+                        showsAll.toggle()
                     } label: {
                         // The whole label row is the hit area: at least 44 pt tall.
-                        Text("Alle anzeigen")
+                        Text(showsAll ? "Weniger anzeigen" : "Alle anzeigen")
                             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                             .contentShape(Rectangle())
                     }
