@@ -1,0 +1,437 @@
+{
+  "cases": [
+    {
+      "name": "overlapping spans are one disruption",
+      "now": "2026-12-27T12:00:00+01:00",
+      "spans": [
+        {
+          "status": "out_of_service",
+          "start": "2026-12-10T08:00:00+01:00",
+          "end": "2026-12-10T10:00:00+01:00"
+        },
+        {
+          "status": "out_of_service",
+          "start": "2026-12-10T09:30:00+01:00",
+          "end": "2026-12-10T12:00:00+01:00"
+        }
+      ],
+      "expected": {
+        "shown": "disruptions",
+        "count": 1,
+        "totalSeconds": 14400,
+        "disruptions": [
+          {
+            "start": "2026-12-10T08:00:00+01:00",
+            "end": "2026-12-10T12:00:00+01:00"
+          }
+        ]
+      }
+    },
+    {
+      "name": "gap under one hour merges",
+      "now": "2026-12-27T12:00:00+01:00",
+      "spans": [
+        {
+          "status": "out_of_service",
+          "start": "2026-12-10T08:00:00+01:00",
+          "end": "2026-12-10T10:00:00+01:00"
+        },
+        {
+          "status": "out_of_service",
+          "start": "2026-12-10T10:30:00+01:00",
+          "end": "2026-12-10T11:30:00+01:00"
+        }
+      ],
+      "expected": {
+        "shown": "disruptions",
+        "count": 1,
+        "totalSeconds": 12600,
+        "disruptions": [
+          {
+            "start": "2026-12-10T08:00:00+01:00",
+            "end": "2026-12-10T11:30:00+01:00"
+          }
+        ]
+      }
+    },
+    {
+      "name": "gap of exactly one hour does not merge",
+      "now": "2026-12-27T12:00:00+01:00",
+      "spans": [
+        {
+          "status": "out_of_service",
+          "start": "2026-12-10T08:00:00+01:00",
+          "end": "2026-12-10T10:00:00+01:00"
+        },
+        {
+          "status": "out_of_service",
+          "start": "2026-12-10T11:00:00+01:00",
+          "end": "2026-12-10T13:00:00+01:00"
+        }
+      ],
+      "expected": {
+        "shown": "disruptions",
+        "count": 2,
+        "totalSeconds": 14400,
+        "disruptions": [
+          {
+            "start": "2026-12-10T11:00:00+01:00",
+            "end": "2026-12-10T13:00:00+01:00"
+          },
+          {
+            "start": "2026-12-10T08:00:00+01:00",
+            "end": "2026-12-10T10:00:00+01:00"
+          }
+        ]
+      }
+    },
+    {
+      "name": "nightly service break on a Monday does not count",
+      "now": "2026-12-27T12:00:00+01:00",
+      "spans": [
+        {
+          "status": "out_of_service",
+          "start": "2026-12-21T01:10:00+01:00",
+          "end": "2026-12-21T03:40:00+01:00"
+        }
+      ],
+      "expected": {
+        "shown": "clear",
+        "count": 0,
+        "totalSeconds": 0,
+        "disruptions": []
+      }
+    },
+    {
+      "name": "nightly service break on a Saturday counts",
+      "now": "2026-12-27T12:00:00+01:00",
+      "spans": [
+        {
+          "status": "out_of_service",
+          "start": "2026-12-26T01:10:00+01:00",
+          "end": "2026-12-26T03:40:00+01:00"
+        }
+      ],
+      "expected": {
+        "shown": "disruptions",
+        "count": 1,
+        "totalSeconds": 9000,
+        "disruptions": [
+          {
+            "start": "2026-12-26T01:10:00+01:00",
+            "end": "2026-12-26T03:40:00+01:00"
+          }
+        ]
+      }
+    },
+    {
+      "name": "merge happens before the service break: a span running past 05:00 counts",
+      "now": "2026-12-27T12:00:00+01:00",
+      "spans": [
+        {
+          "status": "out_of_service",
+          "start": "2026-12-21T04:00:00+01:00",
+          "end": "2026-12-21T04:40:00+01:00"
+        },
+        {
+          "status": "out_of_service",
+          "start": "2026-12-21T04:50:00+01:00",
+          "end": "2026-12-21T06:00:00+01:00"
+        }
+      ],
+      "expected": {
+        "shown": "disruptions",
+        "count": 1,
+        "totalSeconds": 7200,
+        "disruptions": [
+          {
+            "start": "2026-12-21T04:00:00+01:00",
+            "end": "2026-12-21T06:00:00+01:00"
+          }
+        ]
+      }
+    },
+    {
+      "name": "flapping: short spans far apart count for nothing",
+      "now": "2026-12-27T12:00:00+01:00",
+      "spans": [
+        {
+          "status": "out_of_service",
+          "start": "2026-12-12T09:00:00+01:00",
+          "end": "2026-12-12T09:10:00+01:00"
+        },
+        {
+          "status": "out_of_service",
+          "start": "2026-12-12T11:00:00+01:00",
+          "end": "2026-12-12T11:10:00+01:00"
+        },
+        {
+          "status": "out_of_service",
+          "start": "2026-12-12T14:00:00+01:00",
+          "end": "2026-12-12T14:10:00+01:00"
+        }
+      ],
+      "expected": {
+        "shown": "clear",
+        "count": 0,
+        "totalSeconds": 0,
+        "disruptions": []
+      }
+    },
+    {
+      "name": "flapping: short spans close together merge into one hour",
+      "now": "2026-12-27T12:00:00+01:00",
+      "spans": [
+        {
+          "status": "out_of_service",
+          "start": "2026-12-12T09:00:00+01:00",
+          "end": "2026-12-12T09:10:00+01:00"
+        },
+        {
+          "status": "out_of_service",
+          "start": "2026-12-12T09:20:00+01:00",
+          "end": "2026-12-12T09:30:00+01:00"
+        },
+        {
+          "status": "out_of_service",
+          "start": "2026-12-12T09:40:00+01:00",
+          "end": "2026-12-12T10:00:00+01:00"
+        }
+      ],
+      "expected": {
+        "shown": "disruptions",
+        "count": 1,
+        "totalSeconds": 3600,
+        "disruptions": [
+          {
+            "start": "2026-12-12T09:00:00+01:00",
+            "end": "2026-12-12T10:00:00+01:00"
+          }
+        ]
+      }
+    },
+    {
+      "name": "disruption under one hour does not count",
+      "now": "2026-12-27T12:00:00+01:00",
+      "spans": [
+        {
+          "status": "out_of_service",
+          "start": "2026-12-12T09:00:00+01:00",
+          "end": "2026-12-12T09:50:00+01:00"
+        }
+      ],
+      "expected": {
+        "shown": "clear",
+        "count": 0,
+        "totalSeconds": 0,
+        "disruptions": []
+      }
+    },
+    {
+      "name": "running disruption counts up to now",
+      "now": "2026-12-27T12:00:00+01:00",
+      "spans": [
+        {
+          "status": "out_of_service",
+          "start": "2026-12-27T08:00:00+01:00",
+          "end": null
+        }
+      ],
+      "expected": {
+        "shown": "disruptions",
+        "count": 1,
+        "totalSeconds": 14400,
+        "disruptions": [
+          {
+            "start": "2026-12-27T08:00:00+01:00",
+            "end": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "planned end after now counts as running",
+      "now": "2026-12-27T12:00:00+01:00",
+      "spans": [
+        {
+          "status": "out_of_service",
+          "start": "2026-12-27T08:00:00+01:00",
+          "end": "2027-01-27T08:00:00+01:00"
+        }
+      ],
+      "expected": {
+        "shown": "disruptions",
+        "count": 1,
+        "totalSeconds": 14400,
+        "disruptions": [
+          {
+            "start": "2026-12-27T08:00:00+01:00",
+            "end": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "running disruption under one hour does not count",
+      "now": "2026-12-27T12:00:00+01:00",
+      "spans": [
+        {
+          "status": "out_of_service",
+          "start": "2026-12-27T11:30:00+01:00",
+          "end": null
+        }
+      ],
+      "expected": {
+        "shown": "clear",
+        "count": 0,
+        "totalSeconds": 0,
+        "disruptions": []
+      }
+    },
+    {
+      "name": "disruption that began before the window keeps its start, total is clipped",
+      "now": "2026-12-27T12:00:00+01:00",
+      "spans": [
+        {
+          "status": "out_of_service",
+          "start": "2026-09-20T10:00:00+02:00",
+          "end": "2026-10-02T10:00:00+02:00"
+        }
+      ],
+      "expected": {
+        "shown": "disruptions",
+        "count": 1,
+        "totalSeconds": 334800,
+        "disruptions": [
+          {
+            "start": "2026-09-20T10:00:00+02:00",
+            "end": "2026-10-02T10:00:00+02:00"
+          }
+        ]
+      }
+    },
+    {
+      "name": "span that ended before the window is ignored",
+      "now": "2026-12-27T12:00:00+01:00",
+      "spans": [
+        {
+          "status": "out_of_service",
+          "start": "2026-09-01T10:00:00+02:00",
+          "end": "2026-09-01T12:00:00+02:00"
+        }
+      ],
+      "expected": {
+        "shown": "clear",
+        "count": 0,
+        "totalSeconds": 0,
+        "disruptions": []
+      }
+    },
+    {
+      "name": "span that starts after now is ignored",
+      "now": "2026-12-27T12:00:00+01:00",
+      "spans": [
+        {
+          "status": "out_of_service",
+          "start": "2027-01-02T08:00:00+01:00",
+          "end": "2027-01-02T10:00:00+01:00"
+        }
+      ],
+      "expected": {
+        "shown": "clear",
+        "count": 0,
+        "totalSeconds": 0,
+        "disruptions": []
+      }
+    },
+    {
+      "name": "unknown in the window without a disruption",
+      "now": "2026-12-27T12:00:00+01:00",
+      "spans": [
+        {
+          "status": "unknown",
+          "start": "2026-12-10T08:00:00+01:00",
+          "end": "2026-12-10T09:00:00+01:00"
+        }
+      ],
+      "expected": {
+        "shown": "nothing",
+        "count": 0,
+        "totalSeconds": 0,
+        "disruptions": []
+      }
+    },
+    {
+      "name": "running unknown in the window without a disruption",
+      "now": "2026-12-27T12:00:00+01:00",
+      "spans": [
+        {
+          "status": "unknown",
+          "start": "2026-12-27T10:00:00+01:00",
+          "end": null
+        }
+      ],
+      "expected": {
+        "shown": "nothing",
+        "count": 0,
+        "totalSeconds": 0,
+        "disruptions": []
+      }
+    },
+    {
+      "name": "unknown with a disruption shows the disruption only",
+      "now": "2026-12-27T12:00:00+01:00",
+      "spans": [
+        {
+          "status": "unknown",
+          "start": "2026-12-10T08:00:00+01:00",
+          "end": "2026-12-10T09:00:00+01:00"
+        },
+        {
+          "status": "out_of_service",
+          "start": "2026-12-11T08:00:00+01:00",
+          "end": "2026-12-11T10:00:00+01:00"
+        }
+      ],
+      "expected": {
+        "shown": "disruptions",
+        "count": 1,
+        "totalSeconds": 7200,
+        "disruptions": [
+          {
+            "start": "2026-12-11T08:00:00+01:00",
+            "end": "2026-12-11T10:00:00+01:00"
+          }
+        ]
+      }
+    },
+    {
+      "name": "unknown outside the window is not a flag",
+      "now": "2026-12-27T12:00:00+01:00",
+      "spans": [
+        {
+          "status": "unknown",
+          "start": "2026-09-01T08:00:00+02:00",
+          "end": "2026-09-01T09:00:00+02:00"
+        }
+      ],
+      "expected": {
+        "shown": "clear",
+        "count": 0,
+        "totalSeconds": 0,
+        "disruptions": []
+      }
+    },
+    {
+      "name": "empty history",
+      "now": "2026-12-27T12:00:00+01:00",
+      "spans": [],
+      "expected": {
+        "shown": "clear",
+        "count": 0,
+        "totalSeconds": 0,
+        "disruptions": []
+      }
+    }
+  ]
+}

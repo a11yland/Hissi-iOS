@@ -45,6 +45,10 @@ struct ElevatorDetailView: View {
     // the service refreshes them.
     @State private var refreshed: MonitoredElevator?
 
+    // Past disruptions (FR27), loaded when the view opens. nil while loading,
+    // offline or after a failed request: the section is then left out.
+    @State private var history: DisruptionHistory.Display?
+
     // Favorites refresh while the view is open (e.g. right after favoriting a
     // status-less search result) — prefer the service's live copy over the
     // pushed snapshot, then the view's own refresh. A refreshed seed record
@@ -131,6 +135,9 @@ struct ElevatorDetailView: View {
                         if mapActionsAsRows {
                             mapActionsSection(coordinate)
                         }
+                        if let history {
+                            DisruptionHistorySection(display: history)
+                        }
                         bottomSentinel
                     }
                     .hissiList()
@@ -167,6 +174,10 @@ struct ElevatorDetailView: View {
                     }
                     if let scene = lookAroundScene {
                         lookAroundRow(scene)
+                    }
+                    // Last on purpose: its late arrival must not move anything above it.
+                    if let history {
+                        DisruptionHistorySection(display: history)
                     }
                 }
                 .hissiList()
@@ -218,6 +229,13 @@ struct ElevatorDetailView: View {
             let merged = StatusMerge.apply(record, to: initial)
             refreshed = merged
             onRefreshed?(merged)
+        }
+        // Past disruptions for this elevator: one request, reused for 30
+        // minutes (DisruptionHistoryStore), so reopening the detail is free.
+        .task(id: initial.id) {
+            history = nil
+            guard let spans = await DisruptionHistoryStore.shared.spans(for: initial.id) else { return }
+            history = DisruptionHistory.evaluate(spans, now: Date())
         }
     }
 

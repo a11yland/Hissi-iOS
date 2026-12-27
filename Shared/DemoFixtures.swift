@@ -98,6 +98,39 @@ nonisolated enum DemoFixtures {
         }
     }
 
+    // The history DemoMode serves instead of the API (FR27). An elevator that
+    // is out of service has two past disruptions and the one running; every
+    // other elevator has none. Relative to `now`. The past ones last longer
+    // than a service break can cover, so they count whatever the time of run.
+    static func statusHistory(
+        elevatorId: String,
+        now: Date = Date(),
+        seed: [SeedCatalog.Record] = SeedCatalog.records
+    ) -> [DisruptionHistory.Span] {
+        guard let elevator = catalog(seed: seed, now: now).first(where: { $0.id == elevatorId }),
+              elevator.isWorking == false
+        else { return [] }
+        let hour: TimeInterval = 3_600, day: TimeInterval = 86_400
+        // Newest first, as the API sorts it.
+        return [
+            DisruptionHistory.Span(
+                status: .outOfService,
+                start: elevator.statusSince ?? now.addingTimeInterval(-26 * hour),
+                end: nil
+            ),
+            DisruptionHistory.Span(
+                status: .outOfService,
+                start: now.addingTimeInterval(-12 * day),
+                end: now.addingTimeInterval(-12 * day + 7 * hour)
+            ),
+            DisruptionHistory.Span(
+                status: .outOfService,
+                start: now.addingTimeInterval(-40 * day),
+                end: now.addingTimeInterval(-40 * day + 52 * hour)
+            ),
+        ]
+    }
+
     private static func explanation(_ language: String) -> String {
         language == "en" ? "Out of order – repair scheduled" : "Außer Betrieb – Reparatur beauftragt"
     }

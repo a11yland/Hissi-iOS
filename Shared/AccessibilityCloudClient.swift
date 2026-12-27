@@ -364,6 +364,7 @@ nonisolated enum AccessibilityCloudClient {
         extraQuery: [URLQueryItem],
         page: Int,
         depth: Int = 0,
+        limit: Int = TransitAPI.pageSize,
         via session: URLSession = session
     ) async -> Data? {
         guard var components = URLComponents(string: "\(TransitAPI.host)\(TransitAPI.root)/\(resource)") else { return nil }
@@ -380,7 +381,7 @@ nonisolated enum AccessibilityCloudClient {
             URLQueryItem(name: "trash", value: "false"),
             URLQueryItem(name: "locale", value: requestLocale(appLocalization: Bundle.main.preferredLocalizations.first)),
             URLQueryItem(name: "fallback-locale", value: "de"),
-            URLQueryItem(name: "limit", value: "\(TransitAPI.pageSize)"),
+            URLQueryItem(name: "limit", value: "\(limit)"),
             URLQueryItem(name: "page", value: "\(page)"),
         ] + extraQuery
         guard let url = components.url else { return nil }
@@ -391,6 +392,47 @@ nonisolated enum AccessibilityCloudClient {
               (response as? HTTPURLResponse)?.statusCode == 200
         else { return nil }
         return data
+    }
+
+    // MARK: - Status history (FR27)
+
+    // The elevator's spans that can count as disruptions in the last 90 days:
+    // out of service, or unknown (which only sets a flag, see
+    // DisruptionHistory). Ended spans are served as well — the catalog's
+    // lists take only the active ones — hence a request of its own, for this
+    // one elevator. nil on any failure, and for an id that is not numeric
+    // (a favorite from before the migration has no history).
+    static func fetchStatusHistory(elevatorId: String, now: Date = Date()) async -> [DisruptionHistory.Span]? {
+        guard Int(elevatorId) != nil else { return nil }
+        #if DEBUG
+        if DemoMode.isActive { return DemoFixtures.statusHistory(elevatorId: elevatorId, now: now) }
+        #endif
+        let windowStart = ISO8601DateFormatter().string(from: now.addingTimeInterval(-DisruptionHistory.windowSeconds))
+        let query = select(["operational_status"], ["start_date"], ["end_date"]) + [
+            URLQueryItem(name: "where[elevator][equals]", value: elevatorId),
+            URLQueryItem(name: "where[operational_status][in]", value: "out_of_service,unknown"),
+            // No end on record, or one later than the window's start.
+            URLQueryItem(name: "where[or][0][end_date][exists]", value: "false"),
+            URLQueryItem(name: "where[or][1][end_date][greater_than]", value: windowStart),
+            URLQueryItem(name: "sort", value: "-start_date"),
+        ]
+        guard let data = await fetchPage(
+            TransitAPI.statusSpans, extraQuery: query, page: 1, limit: 500
+        ) else { return nil }
+        return parseStatusHistory(data)
+    }
+
+    // Pure, unit-tested. A list (Payload envelope or bare array) of spans; a
+    // span without a known status or without a start is left out. nil when
+    // the body is neither.
+    static func parseStatusHistory(_ data: Data) -> [DisruptionHistory.Span]? {
+        if let bare = try? JSONDecoder().decode([HistorySpan].self, from: data) {
+            return bare.compactMap(\.span)
+        }
+        guard let envelope = try? JSONDecoder().decode(ListEnvelope<HistorySpan>.self, from: data) else {
+            return nil
+        }
+        return envelope.items.compactMap(\.span)
     }
 
     // MARK: - Pure parsing (unit-tested)
@@ -685,6 +727,27 @@ nonisolated enum AccessibilityCloudClient {
             end = AccessibilityCloudClient.date(from: Lenient.string(c, ["end_date"]))
             lastUpdate = AccessibilityCloudClient.date(from: Lenient.string(c, ["updatedAt"]))
             reason = Lenient.localizedText(c, ["description", "title"])
+        }
+    }
+
+    // A span of the status history (depth=0, selected fields).
+    private struct HistorySpan: Decodable {
+        let span: DisruptionHistory.Span?
+
+        init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: AnyKey.self)
+            let status: DisruptionHistory.Status? = switch Lenient.string(c, ["operational_status"]) ?? "" {
+            case "out_of_service": .outOfService
+            case "unknown": .unknown
+            default: nil
+            }
+            let start = AccessibilityCloudClient.date(from: Lenient.string(c, ["start_date"]))
+            let end = AccessibilityCloudClient.date(from: Lenient.string(c, ["end_date"]))
+            if let status, let start {
+                span = DisruptionHistory.Span(status: status, start: start, end: end)
+            } else {
+                span = nil
+            }
         }
     }
 
