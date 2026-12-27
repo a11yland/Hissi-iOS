@@ -93,7 +93,10 @@ final class StandingAlertsController: NSObject, ObservableObject, UNUserNotifica
             return
         }
 
-        let result = StandingAlerts.evaluate(baseline: loadBaseline(), current: elevators, now: now)
+        // A failed refresh arrives with the elevators' previous values: no
+        // transition, so no alert and an unchanged baseline.
+        let previous = loadBaseline()
+        let result = StandingAlerts.evaluate(baseline: previous, current: elevators, now: now)
         if let baseline = result.baseline {
             storeBaseline(baseline)
         }
@@ -106,10 +109,19 @@ final class StandingAlertsController: NSObject, ObservableObject, UNUserNotifica
         // it; a notification would not be presented, and the test log
         // measures what reaches the user while the app is not open.
         guard UIApplication.shared.applicationState != .active else { return }
-        await post(alert, elevators: elevators)
+        guard await post(alert) else {
+            // Not posted, so not announced: back to the baseline before this
+            // check, and the next one reports the change again.
+            if let previous { storeBaseline(previous) }
+            return
+        }
+        AlertLogStore.record(
+            alert: StandingAlerts.logEntry(for: alert, baseline: previous, current: elevators, postedAt: Date())
+        )
     }
 
-    private func post(_ alert: StandingAlert, elevators: [MonitoredElevator]) async {
+    // False when the system refused the notification.
+    private func post(_ alert: StandingAlert) async -> Bool {
         let content = UNMutableNotificationContent()
         content.title = alert.title
         content.body = alert.body
@@ -122,29 +134,10 @@ final class StandingAlertsController: NSObject, ObservableObject, UNUserNotifica
         )
         do {
             try await center.add(request)
+            return true
         } catch {
             print("Could not post standing alert: \(error)")
-            return
-        }
-        AlertLogStore.record(alert: Self.logEntry(for: alert, in: elevators, postedAt: Date()))
-    }
-
-    // The disruption's start is the provider's statusSince of the elevator the
-    // alert names: for a breakdown the first out-of-service elevator at that
-    // station. Repairs have no start.
-    static func logEntry(
-        for alert: StandingAlert,
-        in elevators: [MonitoredElevator],
-        postedAt: Date
-    ) -> AlertLog.Entry {
-        switch alert {
-        case .broke(let station, _):
-            let start = elevators
-                .first { $0.stationName == station && $0.isWorking == false }?
-                .statusSince
-            return AlertLog.Entry(postedAt: postedAt, disruptionStart: start, kind: .broke, station: station)
-        case .repaired(let station, _):
-            return AlertLog.Entry(postedAt: postedAt, disruptionStart: nil, kind: .repaired, station: station)
+            return false
         }
     }
 

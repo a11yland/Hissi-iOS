@@ -141,8 +141,11 @@ struct AboutSheet: View {
     private var alertLogSummary: String {
         let runs = alertLog.runs.count
         let alerts = alertLog.alerts.count
-        let median = alertLog.summary().medianDelay.map { "\(Int($0 / 60)) min" } ?? "–"
-        return String(localized: "\(runs) Läufe, \(alerts) Alarme, Median \(median)")
+        // In words without a median: VoiceOver reads a dash as "Strich".
+        guard let median = alertLog.summary().medianDelay else {
+            return String(localized: "\(runs) Läufe, \(alerts) Alarme, noch kein Median")
+        }
+        return String(localized: "\(runs) Läufe, \(alerts) Alarme, Median \(Int(median / 60)) min")
     }
 
     // Icon, name and tagline — the sheet's title, one VoiceOver element and

@@ -2589,12 +2589,22 @@
         }
       }
     },
-    "%lld Läufe, %lld Alarme, Median %@" : {
+    "%lld Läufe, %lld Alarme, Median %lld min" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$lld runs, %2$lld alerts, median %3$@"
+            "value" : "%1$lld runs, %2$lld alerts, median %3$lld min"
+          }
+        }
+      }
+    },
+    "%lld Läufe, %lld Alarme, noch kein Median" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld runs, %2$lld alerts, no median yet"
           }
         }
       }
