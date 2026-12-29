@@ -430,7 +430,7 @@ extension AccessibilityCloudClient {
     // (`StationAliases`: "Hauptbahnhof" finds "München Hbf", "Hbf" finds
     // "Berlin Hauptbahnhof") — the first keeps every partial match while
     // typing ("hb…"), the second bridges the spellings.
-    static func matchStations(_ query: String, in catalog: [Equipment]) -> [Equipment] {
+    nonisolated static func matchStations(_ query: String, in catalog: [Equipment]) -> [Equipment] {
         let needle = normalize(query)
         guard !needle.isEmpty else { return [] }
         let expandedNeedle = StationAliases.expanded(needle)
@@ -458,7 +458,7 @@ extension AccessibilityCloudClient {
         return attributed
     }
 
-    private static func normalize(_ string: String) -> String {
+    private nonisolated static func normalize(_ string: String) -> String {
         string.folding(options: .diacriticInsensitive, locale: .current).lowercased()
     }
 }
