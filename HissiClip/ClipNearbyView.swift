@@ -28,6 +28,7 @@ struct ClipNearbyView: View {
                 Text("Im Umkreis von \(radius)")
                     .textCase(nil)
                     .foregroundStyle(Color.hissiTextSecondary)
+                    .accessibilityAddTraits(.isHeader)
             }
             .hissiRows()
         }
@@ -46,8 +47,10 @@ struct ClipNearbyView: View {
     private var content: some View {
         switch location.state {
         case .idle:
-            // The fix failed.
+            // The fix failed. Spoken, like every outcome of the lookup: the
+            // list changes without a tap, and VoiceOver would not say so.
             Text("Standort nicht verfügbar")
+                .announceOnAppear("Standort nicht verfügbar")
             Button {
                 location.locate()
             } label: {
@@ -65,6 +68,7 @@ struct ClipNearbyView: View {
 
         case .denied:
             Text("Standortzugriff ist deaktiviert – erlaube ihn in den Einstellungen.")
+                .announceOnAppear("Standortzugriff ist deaktiviert – erlaube ihn in den Einstellungen.")
             if let url = URL(string: UIApplication.openSettingsURLString) {
                 Link(destination: url) {
                     Label("Einstellungen öffnen", systemImage: "gear")
@@ -108,7 +112,10 @@ struct ClipNearbyView: View {
         routes = found
         stations = nearby
         refreshedAt = Date()
-        guard !nearby.isEmpty else { return }
+        guard !nearby.isEmpty else {
+            announce(count: 0)
+            return
+        }
 
         isRefreshing = true
         defer { isRefreshing = false }
@@ -116,5 +123,18 @@ struct ClipNearbyView: View {
         guard !Task.isCancelled else { return }
         withAnimation { stations = NearbyStations.afterRefresh(nearby, with: answer) }
         refreshedAt = Date()
+        // After the statuses, so it follows "Status wird aktualisiert …" and
+        // the rows it leads to are the final ones.
+        announce(count: nearby.count)
+    }
+
+    // The outcome of the lookup, in the words of the search.
+    private func announce(count: Int) {
+        let message = switch count {
+        case 0:  String(localized: "Keine Station mit Aufzug in der Nähe gefunden.")
+        case 1:  String(localized: "1 Station gefunden")
+        default: String(localized: "\(count) Stationen gefunden")
+        }
+        AccessibilityNotification.Announcement(message).post()
     }
 }

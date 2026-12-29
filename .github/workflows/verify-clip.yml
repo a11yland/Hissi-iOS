@@ -35,7 +35,7 @@ jobs:
           xcrun simctl install "$d" dd/Build/Products/Debug-iphonesimulator/HissiClip.app
           mkdir -p shots
           TEST_RUNNER_SCREENSHOT_DIR="$PWD/shots" xcodebuild -project Hissi.xcodeproj -scheme HissiScreenshots -destination "id=$d" \
-            -derivedDataPath dd test-without-building -only-testing:HissiUITests/ClipCheck/test5HeadersScale CODE_SIGNING_ALLOWED=NO 2>&1 | grep -E 'error|Test Case|AUDIT|TEST|passed|failed' | head -80
+            -derivedDataPath dd test-without-building -only-testing:HissiUITests/ClipCheck CODE_SIGNING_ALLOWED=NO 2>&1 | grep -E 'error|Test Case|AUDIT|TEST|passed|failed' | head -80
       - name: Push shots
         if: ${{ !cancelled() }}
         run: |
