@@ -7,13 +7,17 @@ in the central [Hissi](https://github.com/a11yland/Hissi) repo.
 Hissi monitors elevators via the
 [transit.accessibility.cloud](https://transit.accessibility.cloud) API (a
 Payload CMS: flat Elevators/StatusSpans/StopPlaces collections, joined
-locally by id) across four targets. The **iOS app is the single source of truth**: favorites are
+locally by id) across five targets. The **iOS app is the single source of truth**: favorites are
 created and managed only there (iPhone, and the same app on iPad and Mac); the
 widget, watch app and complications are read-only mirrors. The iOS app also
 mirrors the favorites into the user's iCloud key-value store
 (`FavoritesCloudSync`, merge rules in `FavoritesCloudMerge`), so they survive a
 reinstall and reach the user's other devices — the App Group store stays what
 every target reads.
+
+The fifth target is the App Clip behind `https://hissi.app/app`. It stands
+outside the flow below: it searches the bundled seed catalog, asks for the
+status of the chosen station's elevators in one request, and stores nothing.
 
 ## Data flow
 

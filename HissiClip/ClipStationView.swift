@@ -163,7 +163,7 @@ struct ClipAppSection: View {
             // One card with the button, not two rows.
             .listRowSeparator(.hidden)
             if showsFeatures {
-                Text("Favoriten, Widgets, Apple Watch, Siri, CarPlay, Benachrichtigungen und bisherige Störungen gibt es in der Hissi-App.")
+                Text("Favoriten, Widgets, Apple Watch, Siri, CarPlay, Live-Status und bisherige Störungen gibt es in der Hissi-App.")
                     .font(.subheadline)
                     .foregroundStyle(Color.hissiTextSecondary)
             }
