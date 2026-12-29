@@ -847,12 +847,12 @@
         }
       }
     },
-    "Favoriten, Widgets, Apple Watch, Siri, CarPlay, Benachrichtigungen und bisherige Störungen gibt es in der Hissi-App." : {
+    "Favoriten, Widgets, Apple Watch, Siri, CarPlay, Live-Status und bisherige Störungen gibt es in der Hissi-App." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Favorites, widgets, Apple Watch, Siri, CarPlay, notifications and past disruptions are in the Hissi app."
+            "value" : "Favorites, widgets, Apple Watch, Siri, CarPlay, live status and past disruptions are in the Hissi app."
           }
         }
       }
