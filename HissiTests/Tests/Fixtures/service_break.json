@@ -1,0 +1,23 @@
+{
+  "comment": "Shared by Hissi-iOS (owner) and Hissi-Android. The service break: nights to Monday through Friday, 00:00 to 05:00 Europe/Berlin.",
+  "contains": [
+    { "name": "Monday, start of the break", "date": "2026-12-21T00:00:00+01:00", "expected": true },
+    { "name": "Monday, last second", "date": "2026-12-21T04:59:59+01:00", "expected": true },
+    { "name": "Monday, 05:00 is outside", "date": "2026-12-21T05:00:00+01:00", "expected": false },
+    { "name": "Sunday evening", "date": "2026-12-20T23:59:59+01:00", "expected": false },
+    { "name": "Monday noon", "date": "2026-12-21T12:00:00+01:00", "expected": false },
+    { "name": "night to Friday", "date": "2026-12-25T03:00:00+01:00", "expected": true },
+    { "name": "night to Saturday", "date": "2026-12-26T03:00:00+01:00", "expected": false },
+    { "name": "night to Sunday", "date": "2026-12-27T03:00:00+01:00", "expected": false },
+    { "name": "summer time, Tuesday 00:30 in Berlin", "date": "2026-07-06T22:30:00Z", "expected": true },
+    { "name": "summer time, Monday 05:30 in Berlin", "date": "2026-07-06T03:30:00Z", "expected": false }
+  ],
+  "covers": [
+    { "name": "the nightly closure", "start": "2026-12-21T01:10:00+01:00", "end": "2026-12-21T03:40:00+01:00", "expected": true },
+    { "name": "the whole break", "start": "2026-12-21T00:00:00+01:00", "end": "2026-12-21T05:00:00+01:00", "expected": true },
+    { "name": "ends after the break", "start": "2026-12-21T01:10:00+01:00", "end": "2026-12-21T05:01:00+01:00", "expected": false },
+    { "name": "starts before the break", "start": "2026-12-21T23:50:00+01:00", "end": "2026-12-22T03:00:00+01:00", "expected": false },
+    { "name": "night to Saturday", "start": "2026-12-26T01:10:00+01:00", "end": "2026-12-26T03:40:00+01:00", "expected": false },
+    { "name": "from one break into the next", "start": "2026-12-21T01:00:00+01:00", "end": "2026-12-22T03:00:00+01:00", "expected": false }
+  ]
+}
