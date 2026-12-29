@@ -16,9 +16,26 @@ import Testing
     }
 
     @Test func everyLinkSurvivesTheRoundTrip() {
-        for link in [AppDeepLink.favorites, .nearby] {
+        for link in [AppDeepLink.favorites, .nearby, .search] {
             #expect(AppDeepLink(link.url) == link)
         }
+    }
+
+    // The QR code's address: what the App Clip opens for has to open the same
+    // in the installed app.
+    @Test(arguments: [
+        "https://hissi.app/app", "https://hissi.app/app/", "https://hissi.app/app?utm_medium=qr",
+    ])
+    func printedCodeOpensTheSearch(_ address: String) throws {
+        #expect(AppDeepLink(try #require(URL(string: address))) == .search)
+    }
+
+    @Test(arguments: [
+        "https://hissi.app/", "https://hissi.app/apple", "https://hissi.app/app/x",
+        "https://example.com/app", "http://hissi.app/app",
+    ])
+    func otherWebAddressesAreNoLink(_ address: String) throws {
+        #expect(AppDeepLink(try #require(URL(string: address))) == nil)
     }
 
     @Test func unknownHostOrSchemeIsNoLink() throws {

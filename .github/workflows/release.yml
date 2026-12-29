@@ -53,7 +53,7 @@ jobs:
           fi
 
           # App, widget, watch app and complications must agree, or App Store
-          # Connect rejects the upload — one distinct value across all twelve.
+          # Connect rejects the upload — one distinct value across all fourteen.
           versions=$(git show "$sha:Hissi.xcodeproj/project.pbxproj" \
             | sed -nE 's/^[[:space:]]*MARKETING_VERSION = ([^;]+);$/\1/p' | sort -u)
           if [ "$(echo "$versions" | wc -l)" -ne 1 ]; then

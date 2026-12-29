@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		CL000001BB000001CC000001 /* HissiClip.app in Embed App Clips */ = {isa = PBXBuildFile; fileRef = CL000001BB000002CC000002 /* HissiClip.app */; platformFilter = ios; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		AA000001BB000001CC000001 /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = AA000001BB000005CC000005 /* WidgetKit.framework */; };
 		AA000001BB000002CC000002 /* HissiWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = AA000001BB000006CC000006 /* HissiWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		CDCF321D2FCCC160004E35B7 /* HissiWatch.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = WA000001BB000001CC000001 /* HissiWatch.app */; platformFilter = ios; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
@@ -15,6 +16,13 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
+		CL000001BB000003CC000003 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = CDC9A4F82FCC9506009EDCA2 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = CL000001BB000009CC000009;
+			remoteInfo = HissiClip;
+		};
 		AA000001BB000003CC000003 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = CDC9A4F82FCC9506009EDCA2 /* Project object */;
@@ -60,6 +68,15 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
+		CL000001BB000004CC000004 /* Embed App Clips */ = {
+			isa = PBXCopyFilesBuildPhase;
+			dstPath = "$(CONTENTS_FOLDER_PATH)/AppClips";
+			dstSubfolder = Product;
+			files = (
+				CL000001BB000001CC000001 /* HissiClip.app in Embed App Clips */,
+			);
+			name = "Embed App Clips";
+		};
 		AA000001BB000004CC000004 /* Embed Foundation Extensions */ = {
 			isa = PBXCopyFilesBuildPhase;
 			dstPath = "";
@@ -90,6 +107,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		CL000001BB000002CC000002 /* HissiClip.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = HissiClip.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		AA000001BB000005CC000005 /* WidgetKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WidgetKit.framework; path = System/Library/Frameworks/WidgetKit.framework; sourceTree = SDKROOT; };
 		AA000001BB000006CC000006 /* HissiWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = HissiWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		CDC9A5002FCC9506009EDCA2 /* Hissi.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Hissi.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -100,6 +118,21 @@
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		CL000001BB000005CC000005 /* Exceptions for "HissiClip" folder in "HissiClip" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = CL000001BB000009CC000009 /* HissiClip */;
+		};
+		CL000001BB000006CC000006 /* Exceptions for "Shared" folder in "HissiClip" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				LiveStatusAttributes.swift,
+				LiveStatusIntents.swift,
+			);
+			target = CL000001BB000009CC000009 /* HissiClip */;
+		};
 		LB000001BB000001CC000001 /* Exceptions for "Hissi" folder in "Hissi" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
@@ -131,6 +164,19 @@
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
+		CL000001BB000007CC000007 /* HissiClip */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				CL000001BB000005CC000005 /* Exceptions for "HissiClip" folder in "HissiClip" target */,
+			);
+			path = HissiClip;
+			sourceTree = "<group>";
+		};
+		CL000001BB000008CC000008 /* SharedUI */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = SharedUI;
+			sourceTree = "<group>";
+		};
 		AA000001BB000007CC000007 /* HissiWidget */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
@@ -151,6 +197,7 @@
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
 				SH000001BB000003CC000003 /* Exceptions for "Shared" folder in "HissiWatchWidget" target */,
+				CL000001BB000006CC000006 /* Exceptions for "Shared" folder in "HissiClip" target */,
 			);
 			path = Shared;
 			sourceTree = "<group>";
@@ -181,6 +228,11 @@
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
+		CL000001BB00000ACC00000A /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			files = (
+			);
+		};
 		AA000001BB000008CC000008 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			files = (
@@ -223,7 +275,9 @@
 				AA000001BB000007CC000007 /* HissiWidget */,
 				WA000001BB000002CC000002 /* HissiWatch */,
 				WW000001BB000007CC000007 /* HissiWatchWidget */,
+				CL000001BB000007CC000007 /* HissiClip */,
 				SH000001BB000001CC000001 /* Shared */,
+				CL000001BB000008CC000008 /* SharedUI */,
 				UT000001BB000002CC000002 /* HissiUITests */,
 				WT000001BB000002CC000002 /* HissiWatchUITests */,
 				CDC9A5012FCC9506009EDCA2 /* Products */,
@@ -239,6 +293,7 @@
 				AA000001BB000006CC000006 /* HissiWidget.appex */,
 				WA000001BB000001CC000001 /* HissiWatch.app */,
 				WW000001BB000005CC000005 /* HissiWatchWidget.appex */,
+				CL000001BB000002CC000002 /* HissiClip.app */,
 				UT000001BB000001CC000001 /* HissiUITests.xctest */,
 				WT000001BB000001CC000001 /* HissiWatchUITests.xctest */,
 			);
@@ -263,6 +318,26 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
+		CL000001BB000009CC000009 /* HissiClip */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = CL000001BB00000FCC00000F /* Build configuration list for PBXNativeTarget "HissiClip" */;
+			buildPhases = (
+				CL000001BB00000CCC00000C /* Sources */,
+				CL000001BB00000ACC00000A /* Frameworks */,
+				CL000001BB00000BCC00000B /* Resources */,
+			);
+			buildRules = (
+			);
+			fileSystemSynchronizedGroups = (
+				CL000001BB000007CC000007 /* HissiClip */,
+				SH000001BB000001CC000001 /* Shared */,
+				CL000001BB000008CC000008 /* SharedUI */,
+			);
+			name = HissiClip;
+			productName = HissiClip;
+			productReference = CL000001BB000002CC000002 /* HissiClip.app */;
+			productType = "com.apple.product-type.application.on-demand-install-capable";
+		};
 		AA000001BB000009CC000009 /* HissiWidget */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = AA000001BB00000FCC00000F /* Build configuration list for PBXNativeTarget "HissiWidget" */;
@@ -291,6 +366,7 @@
 				CDC9A4FE2FCC9506009EDCA2 /* Resources */,
 				AA000001BB000004CC000004 /* Embed Foundation Extensions */,
 				CDCF32202FCCC160004E35B7 /* Embed Watch Content */,
+				CL000001BB000004CC000004 /* Embed App Clips */,
 			);
 			buildRules = (
 			);
@@ -298,10 +374,12 @@
 				AA000001BB00000CCC00000C /* PBXTargetDependency */,
 				CDCF321F2FCCC160004E35B7 /* PBXTargetDependency */,
 				CDCF32222FCCC168004E35B7 /* PBXTargetDependency */,
+				CL000001BB000010CC000010 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				CDC9A5022FCC9506009EDCA2 /* Hissi */,
 				SH000001BB000001CC000001 /* Shared */,
+				CL000001BB000008CC000008 /* SharedUI */,
 			);
 			name = Hissi;
 			productName = Hissi;
@@ -402,6 +480,9 @@
 				LastSwiftUpdateCheck = 2650;
 				LastUpgradeCheck = 2720;
 				TargetAttributes = {
+					CL000001BB000009CC000009 = {
+						CreatedOnToolsVersion = 27.2;
+					};
 					AA000001BB000009CC000009 = {
 						CreatedOnToolsVersion = 26.5;
 					};
@@ -443,6 +524,7 @@
 				AA000001BB000009CC000009 /* HissiWidget */,
 				WA000001BB000006CC000006 /* HissiWatch */,
 				WW000001BB000009CC000009 /* HissiWatchWidget */,
+				CL000001BB000009CC000009 /* HissiClip */,
 				UT000001BB000008CC000008 /* HissiUITests */,
 				WT000001BB000008CC000008 /* HissiWatchUITests */,
 			);
@@ -450,6 +532,11 @@
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
+		CL000001BB00000BCC00000B /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			files = (
+			);
+		};
 		AA000001BB00000ACC00000A /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			files = (
@@ -483,6 +570,11 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
+		CL000001BB00000CCC00000C /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			files = (
+			);
+		};
 		AA000001BB00000BCC00000B /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			files = (
@@ -516,6 +608,12 @@
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
+		CL000001BB000010CC000010 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			platformFilter = ios;
+			target = CL000001BB000009CC000009 /* HissiClip */;
+			targetProxy = CL000001BB000003CC000003 /* PBXContainerItemProxy */;
+		};
 		AA000001BB00000CCC00000C /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = AA000001BB000009CC000009 /* HissiWidget */;
@@ -549,6 +647,84 @@
 /* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
+		CL000001BB00000DCC00000D /* Debug configuration for PBXNativeTarget "HissiClip" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = HissiClip/HissiClip.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = HissiClip/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Hissi;
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Dein Standort wird nur auf dem Gerät verwendet, um Stationen in deiner Nähe zu finden.";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.8.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.a11yland.Hissi.Clip;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		CL000001BB00000ECC00000E /* Release configuration for PBXNativeTarget "HissiClip" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = HissiClip/HissiClip.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = HissiClip/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Hissi;
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Dein Standort wird nur auf dem Gerät verwendet, um Stationen in deiner Nähe zu finden.";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.8.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.a11yland.Hissi.Clip;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
 		AA000001BB00000DCC00000D /* Debug configuration for PBXNativeTarget "HissiWidget" */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -565,7 +741,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.7.0;
+				MARKETING_VERSION = 1.8.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.a11yland.Hissi.widget;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -598,7 +774,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.7.0;
+				MARKETING_VERSION = 1.8.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.a11yland.Hissi.widget;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -766,7 +942,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.7.0;
+				MARKETING_VERSION = 1.8.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.a11yland.Hissi;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
@@ -810,7 +986,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.7.0;
+				MARKETING_VERSION = 1.8.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.a11yland.Hissi;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
@@ -840,7 +1016,7 @@
 					"@executable_path/Frameworks",
 					"@loader_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.7.0;
+				MARKETING_VERSION = 1.8.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.a11yland.HissiUITests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
@@ -865,7 +1041,7 @@
 					"@executable_path/Frameworks",
 					"@loader_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.7.0;
+				MARKETING_VERSION = 1.8.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.a11yland.HissiUITests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
@@ -891,7 +1067,7 @@
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Dein Standort wird nur lokal verwendet, um Stationen in deiner Nähe vorzuschlagen.";
 				INFOPLIST_KEY_WKApplication = YES;
 				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = com.a11yland.Hissi;
-				MARKETING_VERSION = 1.7.0;
+				MARKETING_VERSION = 1.8.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.a11yland.Hissi.watchkitapp;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = watchos;
@@ -916,7 +1092,7 @@
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Dein Standort wird nur lokal verwendet, um Stationen in deiner Nähe vorzuschlagen.";
 				INFOPLIST_KEY_WKApplication = YES;
 				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = com.a11yland.Hissi;
-				MARKETING_VERSION = 1.7.0;
+				MARKETING_VERSION = 1.8.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.a11yland.Hissi.watchkitapp;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = watchos;
@@ -939,7 +1115,7 @@
 					"@executable_path/Frameworks",
 					"@loader_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.7.0;
+				MARKETING_VERSION = 1.8.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.a11yland.HissiWatchUITests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = watchos;
@@ -962,7 +1138,7 @@
 					"@executable_path/Frameworks",
 					"@loader_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.7.0;
+				MARKETING_VERSION = 1.8.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.a11yland.HissiWatchUITests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = watchos;
@@ -989,7 +1165,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.7.0;
+				MARKETING_VERSION = 1.8.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.a11yland.Hissi.watchkitapp.widget;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = watchos;
@@ -1019,7 +1195,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.7.0;
+				MARKETING_VERSION = 1.8.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.a11yland.Hissi.watchkitapp.widget;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = watchos;
@@ -1037,6 +1213,14 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
+		CL000001BB00000FCC00000F /* Build configuration list for PBXNativeTarget "HissiClip" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				CL000001BB00000DCC00000D /* Debug configuration for PBXNativeTarget "HissiClip" */,
+				CL000001BB00000ECC00000E /* Release configuration for PBXNativeTarget "HissiClip" */,
+			);
+			defaultConfigurationName = Release;
+		};
 		AA000001BB00000FCC00000F /* Build configuration list for PBXNativeTarget "HissiWidget" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
