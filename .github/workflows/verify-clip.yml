@@ -49,19 +49,3 @@ jobs:
         run: |
           git config user.name verify; git config user.email verify@users.noreply.github.com
           git checkout -q --orphan shots; git rm -rq --cached . ; git add -f shots build.log; git commit -qm shots; git push -f origin HEAD:refs/heads/claude/verify-app-clip-shots
-      - name: Release for device, unsigned
-        if: ${{ !cancelled() }}
-        shell: bash
-        run: |
-          set -o pipefail
-          xcodebuild -project Hissi.xcodeproj -scheme Hissi -destination 'generic/platform=iOS' -configuration Release \
-            -derivedDataPath ddr build CODE_SIGNING_ALLOWED=NO 2>&1 | grep -E 'error:|BUILD' | sort -u
-          app=ddr/Build/Products/Release-iphoneos/Hissi.app; ls "$app" "$app/AppClips"; du -sk "$app/AppClips/HissiClip.app"; du -sk "$app/AppClips/HissiClip.app"/* | sort -n | tail -5
-      - name: Catalyst, unsigned
-        if: ${{ !cancelled() }}
-        shell: bash
-        run: |
-          set -o pipefail
-          xcodebuild -project Hissi.xcodeproj -scheme Hissi -destination 'generic/platform=macOS' \
-            -derivedDataPath ddm build CODE_SIGNING_ALLOWED=NO 2>&1 | grep -E 'error:|BUILD' | sort -u
-          find ddm/Build/Products -name AppClips
