@@ -1,0 +1,67 @@
+name: Verify clip
+on:
+  push:
+    branches: [claude/verify-app-clip]
+permissions:
+  contents: write
+concurrency:
+  group: verify-clip
+  cancel-in-progress: true
+jobs:
+  unit:
+    runs-on: macos-26-intel
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - run: cp Secrets.example.swift Shared/Secrets.swift
+      - run: swift test --package-path HissiTests 2>&1 | tail -60; exit ${PIPESTATUS[0]}
+        shell: bash
+  app:
+    runs-on: xcode-27
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+      - run: cp Secrets.example.swift Shared/Secrets.swift
+      - run: |
+          xcode=$(ls -d /Applications/Xcode_27*.app | sort -V | tail -1)
+          echo "DEVELOPER_DIR=$xcode/Contents/Developer" >> "$GITHUB_ENV"
+      - name: Build for simulator tests
+        shell: bash
+        run: |
+          set -o pipefail
+          xcodebuild -project Hissi.xcodeproj -scheme HissiScreenshots -destination 'platform=iOS Simulator,name=iPhone 18 Pro' \
+            -derivedDataPath dd build-for-testing CODE_SIGNING_ALLOWED=NO 2>&1 | tee build.log | grep -E 'error:|warning: .*(Clip|SharedUI)|BUILD|TEST BUILD' | sort -u | head -60
+          find dd -name 'HissiClip.app' -maxdepth 8; ls dd/Build/Products/Debug-iphonesimulator/Hissi.app/AppClips
+          plutil -p dd/Build/Products/Debug-iphonesimulator/HissiClip.app/Info.plist
+      - name: UI check
+        shell: bash
+        run: |
+          set -o pipefail
+          d=$(xcrun simctl list devices available | grep -F 'iPhone 18 Pro (' | tail -1 | grep -oE '[0-9A-F-]{36}')
+          xcrun simctl boot "$d"; xcrun simctl bootstatus "$d" -b
+          xcrun simctl location "$d" set 52.5219,13.4132
+          xcrun simctl install "$d" dd/Build/Products/Debug-iphonesimulator/HissiClip.app
+          mkdir -p shots
+          TEST_RUNNER_SCREENSHOT_DIR="$PWD/shots" xcodebuild -project Hissi.xcodeproj -scheme HissiScreenshots -destination "id=$d" \
+            -derivedDataPath dd test-without-building -only-testing:HissiUITests/ClipCheck CODE_SIGNING_ALLOWED=NO 2>&1 | grep -E 'error|Test Case|AUDIT|TEST|passed|failed' | head -80
+      - name: Push shots
+        if: ${{ !cancelled() }}
+        run: |
+          git config user.name verify; git config user.email verify@users.noreply.github.com
+          git checkout -q --orphan shots; git rm -rq --cached . ; git add -f shots build.log; git commit -qm shots; git push -f origin HEAD:refs/heads/claude/verify-app-clip-shots
+      - name: Release for device, unsigned
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: |
+          set -o pipefail
+          xcodebuild -project Hissi.xcodeproj -scheme Hissi -destination 'generic/platform=iOS' -configuration Release \
+            -derivedDataPath ddr build CODE_SIGNING_ALLOWED=NO 2>&1 | grep -E 'error:|BUILD' | sort -u
+          app=ddr/Build/Products/Release-iphoneos/Hissi.app; ls "$app" "$app/AppClips"; du -sk "$app/AppClips/HissiClip.app"; du -sk "$app/AppClips/HissiClip.app"/* | sort -n | tail -5
+      - name: Catalyst, unsigned
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: |
+          set -o pipefail
+          xcodebuild -project Hissi.xcodeproj -scheme Hissi -destination 'generic/platform=macOS' \
+            -derivedDataPath ddm build CODE_SIGNING_ALLOWED=NO 2>&1 | grep -E 'error:|BUILD' | sort -u
+          find ddm/Build/Products -name AppClips
