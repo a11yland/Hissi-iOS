@@ -153,7 +153,9 @@ private struct ClipStartView: View {
                 link("Lizenz CC BY 4.0", AttributionLinks.ccBy4)
             } header: {
                 // The system's header grey falls short of 4.5:1 on the cream ground.
-                Text("Daten").foregroundStyle(Color.hissiTextSecondary)
+                Text("Daten")
+                    .foregroundStyle(Color.hissiTextSecondary)
+                    .accessibilityAddTraits(.isHeader)
             }
             .hissiRows()
 
@@ -165,7 +167,9 @@ private struct ClipStartView: View {
                     ? "https://hissi.app/datenschutz/" : "https://hissi.app/en/privacy/")!)
             } header: {
                 // The system's header grey falls short of 4.5:1 on the cream ground.
-                Text("Datenschutz").foregroundStyle(Color.hissiTextSecondary)
+                Text("Datenschutz")
+                    .foregroundStyle(Color.hissiTextSecondary)
+                    .accessibilityAddTraits(.isHeader)
             }
             .hissiRows()
         }

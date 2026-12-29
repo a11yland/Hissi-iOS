@@ -43,7 +43,7 @@ All open items are tracked as [issues with the `a11y` and `iOS` labels in a11yla
 Tracked in [#5 Close the gaps behind the Accessibility Nutrition Labels](https://github.com/a11yland/Hissi/issues/5). The code fixes for contrast, the map input label, Reduce Motion, the four Larger Text spots and the banner announcement have landed; still open there:
 
 - The reorder mode and the undo bar (added on 2026-12-26) have only been checked by a UI test in the simulator: VoiceOver (focus on the hint when the mode starts, on the headline after "Fertig", on the restored row after "Rückgängig"), Voice Control, a keyboard and the largest text sizes are unverified. A removal with the star in the detail view or in the search offers no undo.
-- The App Clip (added on 2026-12-29) has not been checked on a device: VoiceOver (number of search results, the verdict announced after a request), Voice Control and the App Store overlay.
+- The App Clip (added on 2026-12-29) has not been checked on a device: VoiceOver (number of search results, the verdict announced after a request, the outcome of the nearby lookup), Voice Control and the App Store overlay.
 - Voice Control on a device: swipe "Entfernen", the reorder actions, the recent-search chip context menu via "Show actions", search and the favorite star have not been verified.
 
 Found in a code review and not yet covered by #5:
