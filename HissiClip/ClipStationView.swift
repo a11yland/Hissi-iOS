@@ -137,23 +137,35 @@ struct ClipStationView: View {
 }
 
 // The way to the full app: Apple's own overlay with the App Store button,
-// shown on request only.
+// shown on request only. The start screen also says what the app adds; under
+// a station the button stands alone, so the status stays in front.
 struct ClipAppSection: View {
+    var showsFeatures = false
+
     @State private var showsOverlay = false
 
     var body: some View {
         Section {
-            Text("Favoriten und Widgets gibt es in der Hissi-App.")
-                .font(.subheadline)
-                .foregroundStyle(Color.hissiTextSecondary)
+            // The clip's one call to action: filled, as wide as the card, and
+            // first, with what the app adds below it.
             Button {
                 showsOverlay = true
             } label: {
                 Text("Hissi-App laden")
-                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    .frame(maxWidth: .infinity)
+                    .prominentButtonLabel()
             }
+            .buttonStyle(.borderedProminent)
+            .controlSize(.large)
             .appStoreOverlay(isPresented: $showsOverlay) {
                 SKOverlay.AppClipConfiguration(position: .bottom)
+            }
+            // One card with the button, not two rows.
+            .listRowSeparator(.hidden)
+            if showsFeatures {
+                Text("Favoriten, Widgets, Apple Watch, Siri, CarPlay, Benachrichtigungen und bisherige Störungen gibt es in der Hissi-App.")
+                    .font(.subheadline)
+                    .foregroundStyle(Color.hissiTextSecondary)
             }
         }
         .hissiRows()
