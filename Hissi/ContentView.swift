@@ -195,6 +195,12 @@ struct ContentView: View {
             guard let link = AppDeepLink(url) else { return }
             open(link)
         }
+        // The printed QR code (https://hissi.app/app): with the app installed
+        // the system hands the App Clip's invocation to the app.
+        .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { activity in
+            guard let link = activity.webpageURL.flatMap(AppDeepLink.init) else { return }
+            open(link)
+        }
     }
 
     @ViewBuilder
@@ -277,6 +283,19 @@ struct ContentView: View {
         switch link {
         case .favorites: showFavorites()
         case .nearby:    showNearby()
+        case .search:    showSearch()
+        }
+    }
+
+    // An empty search, as the App Clip starts with. The field opens once the
+    // list is back: while a detail is being popped it can't take the focus.
+    private func showSearch() {
+        query = ""
+        showsNearby = false
+        showList()
+        Task {
+            try? await Task.sleep(for: .milliseconds(500))
+            isSearchPresented = true
         }
     }
 

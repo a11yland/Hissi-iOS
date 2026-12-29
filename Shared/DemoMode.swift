@@ -32,7 +32,10 @@ nonisolated enum DemoMode {
     }
 
     static var launchLink: AppDeepLink? {
-        UserDefaults.standard.string(forKey: openArgument)
+        let target = UserDefaults.standard.string(forKey: openArgument)
+        // The search has no hissi:// address, only the public web link.
+        if target == "search" { return .search }
+        return target
             .flatMap { URL(string: "hissi://\($0)") }
             .flatMap(AppDeepLink.init)
     }

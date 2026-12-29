@@ -133,6 +133,16 @@
         }
       }
     },
+    "%lld Stationen gefunden" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld stations found"
+          }
+        }
+      }
+    },
     "%lld unbekannt" : {
       "localizations" : {
         "en" : {
@@ -199,6 +209,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "1 elevator unknown"
+          }
+        }
+      }
+    },
+    "1 Station gefunden" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 station found"
           }
         }
       }
@@ -442,6 +462,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The \"Nearby\" widget now shows the nearest stations with their status, even when every elevator works."
+          }
+        }
+      }
+    },
+    "Datenschutzerklärung" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Privacy policy"
           }
         }
       }
@@ -756,6 +786,16 @@
         }
       }
     },
+    "Erneut versuchen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Try again"
+          }
+        }
+      }
+    },
     "Etwas funktioniert nicht oder ist für dich nicht barrierefrei? Melde es auf GitHub (Konto nötig) oder schreib eine E-Mail – die Adresse steht auf der Support-Seite." : {
       "localizations" : {
         "en" : {
@@ -803,6 +843,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Export favorites"
+          }
+        }
+      }
+    },
+    "Favoriten und Widgets gibt es in der Hissi-App." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Favorites and widgets are in the Hissi app."
           }
         }
       }
@@ -927,6 +977,16 @@
         }
       }
     },
+    "Gib oben eine Station ein. Hissi zeigt dir, ob ihre Aufzüge in Betrieb sind." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter a station above. Hissi shows you whether its elevators are in service."
+          }
+        }
+      }
+    },
     "Grund der Störung" : {
       "localizations" : {
         "en" : {
@@ -946,6 +1006,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hesse"
+          }
+        }
+      }
+    },
+    "Hissi braucht kein Konto und sammelt keine Daten. Dein Standort verlässt das Gerät nicht." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hissi needs no account and collects no data. Your location never leaves the device."
           }
         }
       }
@@ -976,6 +1046,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hissi now also knows the Deutsche Bahn elevators at stations outside Berlin and Brandenburg. Search results are sorted by federal state."
+          }
+        }
+      }
+    },
+    "Hissi-App laden" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Get the Hissi app"
           }
         }
       }
@@ -1129,6 +1209,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No elevator favorites"
+          }
+        }
+      }
+    },
+    "Keine Station gefunden" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No station found"
           }
         }
       }
@@ -1309,6 +1399,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Get started"
+          }
+        }
+      }
+    },
+    "Läuft der Aufzug?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Is the elevator working?"
           }
         }
       }
@@ -1699,6 +1799,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Station names and locations come from DELFI e.V. via gtfs.de (CC BY 4.0) and VBB Verkehrsverbund Berlin-Brandenburg GmbH (CC BY)."
+          }
+        }
+      }
+    },
+    "Status konnte nicht geladen werden. Prüfe deine Internetverbindung." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The status could not be loaded. Check your internet connection."
           }
         }
       }
