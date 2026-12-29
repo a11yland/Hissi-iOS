@@ -57,4 +57,16 @@ final class ClipCheck: XCTestCase {
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 15) || app.buttons["backToFavoritesButton"].waitForExistence(timeout: 5))
         sleep(1); snap("9-app-search")
     }
+    func test5HeadersScale() throws {
+        for (name, size) in [("L", "UICTContentSizeCategoryL"), ("AX", "UICTContentSizeCategoryAccessibilityXL")] {
+            launch(["-UIPreferredContentSizeCategoryName", size]); sleep(2)
+            let link = clip.descendants(matching: .any)["Sozialhelden e.V."].firstMatch
+            let header = clip.staticTexts["Daten"].firstMatch
+            var tries = 0
+            while !(link.exists && link.isHittable) && tries < 6 { clip.swipeUp(velocity: .slow); tries += 1 }
+            sleep(1); snap("10-scrolled-\(name)")
+            print("AUDIT size \(name): header \(header.exists ? "\(header.frame.height)" : "-") link \(link.exists ? "\(link.frame.height)" : "-")")
+            if name == "L" { try audit("scrolled") }
+        }
+    }
 }

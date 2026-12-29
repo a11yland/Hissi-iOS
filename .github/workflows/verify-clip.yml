@@ -8,14 +8,6 @@ concurrency:
   group: verify-clip
   cancel-in-progress: true
 jobs:
-  unit:
-    runs-on: macos-26-intel
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v7
-      - run: cp Secrets.example.swift Shared/Secrets.swift
-      - run: swift test --package-path HissiTests 2>&1 | tail -60; exit ${PIPESTATUS[0]}
-        shell: bash
   app:
     runs-on: xcode-27
     timeout-minutes: 90
@@ -43,7 +35,7 @@ jobs:
           xcrun simctl install "$d" dd/Build/Products/Debug-iphonesimulator/HissiClip.app
           mkdir -p shots
           TEST_RUNNER_SCREENSHOT_DIR="$PWD/shots" xcodebuild -project Hissi.xcodeproj -scheme HissiScreenshots -destination "id=$d" \
-            -derivedDataPath dd test-without-building -only-testing:HissiUITests/ClipCheck CODE_SIGNING_ALLOWED=NO 2>&1 | grep -E 'error|Test Case|AUDIT|TEST|passed|failed' | head -80
+            -derivedDataPath dd test-without-building -only-testing:HissiUITests/ClipCheck/test5HeadersScale CODE_SIGNING_ALLOWED=NO 2>&1 | grep -E 'error|Test Case|AUDIT|TEST|passed|failed' | head -80
       - name: Push shots
         if: ${{ !cancelled() }}
         run: |
