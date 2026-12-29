@@ -27,6 +27,7 @@ struct ClipNearbyView: View {
             } header: {
                 Text("Im Umkreis von \(radius)")
                     .textCase(nil)
+                    .foregroundStyle(Color.hissiTextSecondary)
             }
             .hissiRows()
         }

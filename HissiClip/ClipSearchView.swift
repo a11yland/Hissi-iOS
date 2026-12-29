@@ -73,6 +73,7 @@ struct ClipSearchView: View {
                 } header: {
                     if regions.count > 1 {
                         Text(region.region.label)
+                            .foregroundStyle(Color.hissiTextSecondary)
                             .accessibilityAddTraits(.isHeader)
                     }
                 }
@@ -138,7 +139,7 @@ private struct ClipStartView: View {
             ClipAppSection()
 
             // The licenses require naming the sources, as in "Über Hissi".
-            Section("Daten") {
+            Section {
                 Text("Die Aufzugsdaten stammen von accessibility.cloud, einem Projekt des gemeinnützigen Sozialhelden e.V.")
                     .font(.subheadline)
                     .foregroundStyle(Color.hissiTextSecondary)
@@ -150,15 +151,21 @@ private struct ClipStartView: View {
                 link("gtfs.de", AttributionLinks.gtfsDE)
                 link("VBB", AttributionLinks.vbb)
                 link("Lizenz CC BY 4.0", AttributionLinks.ccBy4)
+            } header: {
+                // The system's header grey falls short of 4.5:1 on the cream ground.
+                Text("Daten").foregroundStyle(Color.hissiTextSecondary)
             }
             .hissiRows()
 
-            Section("Datenschutz") {
+            Section {
                 Text("Hissi braucht kein Konto und sammelt keine Daten. Dein Standort verlässt das Gerät nicht.")
                     .font(.subheadline)
                     .foregroundStyle(Color.hissiTextSecondary)
                 link("Datenschutzerklärung", URL(string: isGerman
                     ? "https://hissi.app/datenschutz/" : "https://hissi.app/en/privacy/")!)
+            } header: {
+                // The system's header grey falls short of 4.5:1 on the cream ground.
+                Text("Datenschutz").foregroundStyle(Color.hissiTextSecondary)
             }
             .hissiRows()
         }
