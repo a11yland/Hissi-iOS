@@ -136,7 +136,7 @@ private struct ClipStartView: View {
             }
             .hissiRows()
 
-            ClipAppSection()
+            ClipAppSection(showsFeatures: true)
 
             // The licenses require naming the sources, as in "Über Hissi".
             Section {
