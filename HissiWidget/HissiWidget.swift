@@ -463,28 +463,14 @@ struct HissiAccessoryRectangularView: View {
         HStack(spacing: 6) {
             LogoMark(monochrome: true)
                 .frame(height: 30)
-            VStack(alignment: .leading, spacing: 1) {
-                if entry.summary.verdict == .noFavorites {
-                    Text(entry.summary.label)
-                        .font(.headline)
-                        .lineLimit(2)
-                } else {
-                    HStack(spacing: 4) {
-                        Image(systemName: entry.summary.symbolName)
-                            .font(.caption)
-                        Text(entry.summary.label)
-                            .font(.headline)
-                            .lineLimit(1)
-                    }
-                    // The lines the family has left name the station actually
-                    // affected — an all-clear needs no elaboration.
-                    if let detail = entry.summary.detailLine {
-                        Text(detail)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                            .lineLimit(2)
-                    }
-                }
+            // The family's width differs by device: on iPhone Duo's outer
+            // display not even "Alle in Betrieb" fits on one line beside the
+            // logo. The status is the message and is never cut off: it wraps
+            // onto a second line, and only where the height doesn't allow
+            // that (a long station name below) it shrinks onto one.
+            ViewThatFits(in: .vertical) {
+                content(statusLines: 2)
+                content(statusLines: 1)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -496,6 +482,33 @@ struct HissiAccessoryRectangularView: View {
                 .compactMap { $0 }
                 .joined(separator: ", ")
         )
+    }
+
+    private func content(statusLines: Int) -> some View {
+        VStack(alignment: .leading, spacing: 1) {
+            status
+                .font(.headline)
+                .lineLimit(statusLines)
+                .minimumScaleFactor(0.6)
+            // The lines the family has left name the station actually
+            // affected — an all-clear needs no elaboration.
+            if let detail = entry.summary.detailLine {
+                Text(detail)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(2)
+            }
+        }
+    }
+
+    // The symbol is part of the text, so a second line starts below it and
+    // has the full width — "unbekannt" would barely fit beside it.
+    private var status: Text {
+        let label = Text(entry.summary.label)
+        guard entry.summary.verdict != .noFavorites else { return label }
+        return Text(Image(systemName: entry.summary.symbolName)).font(.caption)
+            + Text(verbatim: " ")
+            + label
     }
 }
 
@@ -667,6 +680,20 @@ struct HissiFavoritesWidget: Widget {
     LiftEntry(date: .now, elevators: previewElevators(showBroken: true))
     LiftEntry(date: .now, elevators: previewElevators(showBroken: false))
     LiftEntry(date: .now, elevators: [])
+}
+
+// Roughly the size iPhone Duo's outer display gives the family, estimated from
+// a device screenshot; the canvas only knows the selected device's size.
+#Preview("Lock Screen rectangular, iPhone Duo") {
+    VStack(spacing: 16) {
+        ForEach([false, true], id: \.self) { showBroken in
+            HissiAccessoryRectangularView(
+                entry: LiftEntry(date: .now, elevators: previewElevators(showBroken: showBroken))
+            )
+            .frame(width: 140, height: 58)
+            .border(.gray)
+        }
+    }
 }
 
 #Preview("Lock Screen inline", as: .accessoryInline) {
