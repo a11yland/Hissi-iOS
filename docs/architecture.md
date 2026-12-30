@@ -206,7 +206,8 @@ adds corner and reuses rectangular as its Smart Stack face. Condensation rule:
 rectangular and inline carry the broken **count**, circular and corner only the
 verdict. The rectangular status is never cut off: where the family is too narrow
 for one line (iPhone Duo's outer display) it wraps onto a second, and shrinks
-onto one line only when the height doesn't allow that. App identity is the logo, never the name: rectangular and inline show
+onto one line only when the height doesn't allow that.
+App identity is the logo, never the name: rectangular and inline show
 it next to the status; circular and corner spend their space on the status and
 show the logo alone when there are no favorites. VoiceOver always gets the full
 sentence (`spokenLabel`, "2 Lifte außer Betrieb"), which names the subject and

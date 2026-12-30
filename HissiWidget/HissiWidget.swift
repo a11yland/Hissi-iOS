@@ -682,8 +682,8 @@ struct HissiFavoritesWidget: Widget {
     LiftEntry(date: .now, elevators: [])
 }
 
-// About the size iPhone Duo's outer display gives the family, narrower than
-// on any other iPhone; the canvas only knows the selected device's size.
+// Roughly the size iPhone Duo's outer display gives the family, estimated from
+// a device screenshot; the canvas only knows the selected device's size.
 #Preview("Lock Screen rectangular, iPhone Duo") {
     VStack(spacing: 16) {
         ForEach([false, true], id: \.self) { showBroken in
