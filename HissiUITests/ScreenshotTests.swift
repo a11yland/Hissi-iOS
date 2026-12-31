@@ -250,10 +250,13 @@ final class ScreenshotTests: XCTestCase {
         sleep(1)
     }
 
-    // The detail column's back button is the last bar's first one.
+    // The detail column's back button is the last bar's first one. iPhone
+    // Duo's outer display draws it in the side bar instead, outside the
+    // navigation bar element, which then has no buttons at all.
     private func goBack() {
         let bars = app.navigationBars
-        bars.element(boundBy: bars.count - 1).buttons.firstMatch.tap()
+        let inBar = bars.element(boundBy: max(bars.count - 1, 0)).buttons.firstMatch
+        if inBar.exists { inBar.tap() } else { tap(app.buttons["BackButton"], "back button") }
         sleep(1)
     }
 
