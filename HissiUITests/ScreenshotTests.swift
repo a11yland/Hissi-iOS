@@ -27,14 +27,14 @@ final class ScreenshotTests: XCTestCase {
 
     // MARK: - Motifs
 
-    func test01Favorites() {
+    func off01Favorites() {
         launch()
         waitForFavorites()
         fillDetailColumn()
         snap("01-favorites")
     }
 
-    func test02LockScreen() throws {
+    func off02LockScreen() throws {
         try requireLiveActivities()
         launch()
         waitForFavorites()
@@ -56,7 +56,7 @@ final class ScreenshotTests: XCTestCase {
         if !locked { throw XCTSkip("the Lock Screen can't be scripted on this simulator") }
     }
 
-    func test03Detail() {
+    func off03Detail() {
         launch()
         waitForFavorites()
         tap(app.buttons["elevatorRow.broken"], "broken favorite")
@@ -66,7 +66,7 @@ final class ScreenshotTests: XCTestCase {
         snap("04-detail")
     }
 
-    func test04Nearby() {
+    func off04Nearby() {
         if hasDetailColumn {
             // Through the toolbar, so the broken favorite stays open beside it.
             launch()
@@ -82,7 +82,7 @@ final class ScreenshotTests: XCTestCase {
         snap("05-nearby")
     }
 
-    func test05Widgets() throws {
+    func off05Widgets() throws {
         try requireHomeScreen()
         launch()
         waitForFavorites()
@@ -98,7 +98,7 @@ final class ScreenshotTests: XCTestCase {
         snap("03-widgets")
     }
 
-    func test06Search() {
+    func off06Search() {
         launch()
         waitForFavorites()
         fillDetailColumn()
@@ -110,7 +110,7 @@ final class ScreenshotTests: XCTestCase {
         snap("06-search")
     }
 
-    func test07LargeText() {
+    func off07LargeText() {
         launch(["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"])
         waitForFavorites()
         fillDetailColumn()
@@ -122,7 +122,53 @@ final class ScreenshotTests: XCTestCase {
     // No motif, no shot: tapping a nearby station opens the station, its
     // elevators open on top, and the way back ends at the nearby list. A
     // station's only elevator opens right away.
+    // DIAGNOSIS ONLY (never to be merged): where is the back button on iPhone Duo?
     func test08NearbyStation() {
+        continueAfterFailure = true
+        launch(["-HissiDemoOpen", "nearby"])
+        allowLocation()
+        let nearbyHeader = app.descendants(matching: .any)["nearbyHeader"]
+        require(nearbyHeader, "nearby stations", timeout: 30)
+        report("nearby")
+        tap(app.buttons.matching(identifier: "nearbyStation.broken").firstMatch, "nearby station")
+        let station = app.descendants(matching: .any)["stationView"]
+        require(station, "station view")
+        sleep(2)
+        report("station")
+        tap(station.buttons.matching(identifier: "elevatorRow.broken").firstMatch, "broken elevator")
+        require(app.buttons["detailMap"], "detail map", timeout: 20)
+        sleep(2)
+        report("detail")
+        XCTFail("DIAG detail->back tapped=\(tapSideBack())")
+        sleep(2)
+        XCTFail("DIAG after 1st back: station=\(station.exists) map=\(app.buttons["detailMap"].exists)")
+        report("station again")
+        XCTFail("DIAG station->back tapped=\(tapSideBack())")
+        sleep(2)
+        XCTFail("DIAG after 2nd back: nearby=\(nearbyHeader.exists) station=\(station.exists)")
+    }
+
+    // The top-most hittable button in the side bar's column.
+    private func tapSideBack() -> String {
+        let edge = app.frame.maxX - 90
+        let side = app.buttons.allElementsBoundByIndex
+            .filter { $0.frame.minX > edge && $0.isHittable }
+            .sorted { $0.frame.minY < $1.frame.minY }
+        guard let back = side.first else { return "none" }
+        let text = "[\(back.identifier)|\(back.label)|\(back.frame)]"
+        back.tap()
+        return text
+    }
+
+    private func report(_ place: String) {
+        let bars = app.navigationBars.allElementsBoundByIndex
+            .map { "[\($0.identifier)|\($0.frame)|buttons \($0.buttons.count)]" }.joined(separator: " ")
+        let buttons = app.buttons.allElementsBoundByIndex
+            .map { "[\($0.identifier)|\($0.label.prefix(30))|\($0.frame)|\($0.isHittable)]" }.joined(separator: " ")
+        XCTFail("DIAG \(place) app=\(app.frame) bars: \(bars) buttons: \(buttons)")
+    }
+
+    func offOriginal08() {
         if hasDetailColumn {
             launch()
             waitForFavorites()
@@ -173,7 +219,7 @@ final class ScreenshotTests: XCTestCase {
     // No motif, no shot: before a query is typed the search shows the recent
     // searches only, collapsed, with their bulk delete hidden; a search
     // collapses them again (FR17a).
-    func test09RecentSearches() {
+    func off09RecentSearches() {
         launch()
         waitForFavorites()
         search("Alexanderplatz")
@@ -208,7 +254,7 @@ final class ScreenshotTests: XCTestCase {
     // No motif, no shot: the favorites can be reordered without dragging
     // ("Reihenfolge ändern" in the sort menu), and a removed favorite comes
     // back where it stood with "Rückgängig".
-    func test10ReorderAndUndo() {
+    func off10ReorderAndUndo() {
         launch()
         waitForFavorites()
         let rows = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@", "elevatorRow."))
