@@ -1,3 +1,4 @@
+import StoreKit
 import SwiftUI
 
 struct ContentView: View {
@@ -54,6 +55,12 @@ struct ContentView: View {
     // from the sort menu (ListActions), ended in the list.
     @State private var isReordering = false
     @State private var showsLiveStatus = false
+    // "Über Hissi", behind the logo of the favorites. Here rather than in
+    // SearchableContent, because the store rating check must see it (ReviewGate).
+    @State private var showsAbout = false
+    // The undo bar of a removed favorite (FR26). Here for the same reason.
+    @State private var removed: RemovedFavorite?
+    @Environment(\.requestReview) private var requestReview
     // Side by side in landscape: the actions leave the narrow sidebar's bar
     // for the detail column's, at the far trailing edge. Decided by the
     // window's own size and size class, never by device or orientation.
@@ -79,6 +86,8 @@ struct ContentView: View {
                 selection: $selection,
                 listShowsFavorites: $listShowsFavorites,
                 isReordering: $isReordering,
+                showsAbout: $showsAbout,
+                removed: $removed,
                 isSideBySide: horizontalSizeClass == .regular,
                 openNearby: openNearby
             )
@@ -156,6 +165,16 @@ struct ContentView: View {
                 )
                 await service.refresh()
             }
+        }
+        // The store rating is asked after a favorites refresh has landed, once
+        // the moment is calm (FR18a).
+        .onChange(of: service.isLoading) { wasLoading, isLoading in
+            guard wasLoading, !isLoading else { return }
+            Task { await askForReviewIfCalm() }
+        }
+        // A start counts once the app is in front (ReviewGate).
+        .onChange(of: scenePhase, initial: true) { _, phase in
+            if phase == .active { ReviewState.recordStart() }
         }
         .onChange(of: scenePhase) { _, phase in
             switch phase {
@@ -253,6 +272,32 @@ struct ContentView: View {
         }
     }
 
+    // Checked again after the delay, so anything that happened meanwhile counts.
+    private func askForReviewIfCalm() async {
+        try? await Task.sleep(for: .seconds(2))
+        guard !Task.isCancelled,
+              ReviewState.mayAsk(favorites: service.elevators.count, moment: reviewMoment)
+        else { return }
+        requestReview()
+        ReviewState.markAsked()
+    }
+
+    // What the screen shows right now. The favorites screen is the one without
+    // a query, search, nearby screen or reordering; a detail counts only on a
+    // compact width, where it covers the list.
+    private var reviewMoment: ReviewGate.Moment {
+        ReviewGate.Moment(
+            refreshSucceeded: service.failedIds.isEmpty,
+            allFavoritesWorking: service.elevators.allSatisfy { $0.isWorking == true },
+            sceneActive: scenePhase == .active,
+            onFavorites: query.trimmingCharacters(in: .whitespaces).isEmpty
+                && !isSearchPresented && !keepsRecents && !showsNearby && !isReordering,
+            sheetOpen: onboarding != nil || showsLiveStatus || showsAbout,
+            undoShowing: removed != nil,
+            detailOpen: horizontalSizeClass != .regular && compactColumn == .detail
+        )
+    }
+
     private func openNearby(_ station: NearbySelection) {
         isSearchFocused = false
         selection = nil
@@ -329,6 +374,9 @@ private struct SearchableContent: View {
     @Binding var selection: DetailSelection?
     @Binding var listShowsFavorites: Bool
     @Binding var isReordering: Bool
+    // Owned by ContentView, which also checks them for the store rating.
+    @Binding var showsAbout: Bool
+    @Binding var removed: RemovedFavorite?
     // Passed in: inside the sidebar the size class is the column's own.
     let isSideBySide: Bool
     let openNearby: (NearbySelection) -> Void
@@ -341,22 +389,15 @@ private struct SearchableContent: View {
     // Mirrored from the nearby rows: the headline is what the UI tests wait
     // on, and it only counts as settled once the status request is back.
     @State private var nearbyIsRefreshing = false
-    @State private var showsAbout = false
     // VoiceOver focus in the favorites list, by elevator id — set after a
     // removal so focus doesn't fall to wherever the system puts it.
     // `emptyFavoritesFocus` stands for the empty state.
     @AccessibilityFocusState private var focusedFavorite: String?
     private static let emptyFavoritesFocus = "favorites.empty"
-    // The favorite the swipe just removed and where it stood, offered back
-    // with "Rückgängig" until the bar is closed, another favorite is removed
-    // or the favorites screen is left. No time limit (WCAG 2.2.3).
-    @State private var removed: RemovedFavorite?
+    // The favorite the swipe just removed is offered back with "Rückgängig"
+    // (`removed`, owned by ContentView) until the bar is closed, another
+    // favorite is removed or the favorites screen is left. No time limit (WCAG 2.2.3).
     @AccessibilityFocusState private var isReorderBarFocused: Bool
-
-    private struct RemovedFavorite: Equatable {
-        let elevator: MonitoredElevator
-        let index: Int
-    }
 
     // VoiceOver focus on the headline — set after leaving the nearby or the
     // search screen, whose back button goes away with it.
@@ -902,6 +943,12 @@ private struct SearchableContent: View {
             .padding()
         }
     }
+}
+
+// The favorite a swipe removed and where it stood (the undo bar).
+struct RemovedFavorite: Equatable {
+    let elevator: MonitoredElevator
+    let index: Int
 }
 
 // The split view's selection: the elevator the detail column shows, and

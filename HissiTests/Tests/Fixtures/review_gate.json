@@ -1,0 +1,65 @@
+{
+  "about": "ReviewGate matrix, shared with Hissi-Android. Default thresholds: 5 starts, 7 days since first start, 1 favorite, 120 days since last request, once per version. Dates are ISO 8601 UTC; now is 2026-07-01T12:00:00Z.",
+  "cases": [
+    {
+      "name": "never asked, everything met",
+      "inputs": { "now": "2026-07-01T12:00:00Z", "starts": 10, "firstStart": "2026-06-01T12:00:00Z", "favorites": 2, "lastRequest": null, "versionAsked": null, "currentVersion": "1.8.0", "calm": true },
+      "expected": true
+    },
+    {
+      "name": "too early: 6 days since first start",
+      "inputs": { "now": "2026-07-01T12:00:00Z", "starts": 10, "firstStart": "2026-06-25T12:00:00Z", "favorites": 2, "lastRequest": null, "versionAsked": null, "currentVersion": "1.8.0", "calm": true },
+      "expected": false
+    },
+    {
+      "name": "boundary: exactly 7 days and 5 starts",
+      "inputs": { "now": "2026-07-01T12:00:00Z", "starts": 5, "firstStart": "2026-06-24T12:00:00Z", "favorites": 1, "lastRequest": null, "versionAsked": null, "currentVersion": "1.8.0", "calm": true },
+      "expected": true
+    },
+    {
+      "name": "too few starts: 4",
+      "inputs": { "now": "2026-07-01T12:00:00Z", "starts": 4, "firstStart": "2026-06-01T12:00:00Z", "favorites": 2, "lastRequest": null, "versionAsked": null, "currentVersion": "1.8.0", "calm": true },
+      "expected": false
+    },
+    {
+      "name": "no first start recorded",
+      "inputs": { "now": "2026-07-01T12:00:00Z", "starts": 10, "firstStart": null, "favorites": 2, "lastRequest": null, "versionAsked": null, "currentVersion": "1.8.0", "calm": true },
+      "expected": false
+    },
+    {
+      "name": "no favorites",
+      "inputs": { "now": "2026-07-01T12:00:00Z", "starts": 10, "firstStart": "2026-06-01T12:00:00Z", "favorites": 0, "lastRequest": null, "versionAsked": null, "currentVersion": "1.8.0", "calm": true },
+      "expected": false
+    },
+    {
+      "name": "not a calm moment",
+      "inputs": { "now": "2026-07-01T12:00:00Z", "starts": 10, "firstStart": "2026-06-01T12:00:00Z", "favorites": 2, "lastRequest": null, "versionAsked": null, "currentVersion": "1.8.0", "calm": false },
+      "expected": false
+    },
+    {
+      "name": "already asked in this version",
+      "inputs": { "now": "2026-07-01T12:00:00Z", "starts": 10, "firstStart": "2026-06-01T12:00:00Z", "favorites": 2, "lastRequest": "2026-06-01T12:00:00Z", "versionAsked": "1.8.0", "currentVersion": "1.8.0", "calm": true },
+      "expected": false
+    },
+    {
+      "name": "asked in an older version 61 days ago",
+      "inputs": { "now": "2026-07-01T12:00:00Z", "starts": 10, "firstStart": "2026-01-01T12:00:00Z", "favorites": 2, "lastRequest": "2026-05-01T12:00:00Z", "versionAsked": "1.7.0", "currentVersion": "1.8.0", "calm": true },
+      "expected": false
+    },
+    {
+      "name": "asked in an older version 150 days ago",
+      "inputs": { "now": "2026-07-01T12:00:00Z", "starts": 10, "firstStart": "2026-01-01T12:00:00Z", "favorites": 2, "lastRequest": "2026-02-01T12:00:00Z", "versionAsked": "1.7.0", "currentVersion": "1.8.0", "calm": true },
+      "expected": true
+    },
+    {
+      "name": "boundary: last request exactly 120 days ago",
+      "inputs": { "now": "2026-07-01T12:00:00Z", "starts": 10, "firstStart": "2026-01-01T12:00:00Z", "favorites": 2, "lastRequest": "2026-03-03T12:00:00Z", "versionAsked": "1.7.0", "currentVersion": "1.8.0", "calm": true },
+      "expected": true
+    },
+    {
+      "name": "last request 119 days ago",
+      "inputs": { "now": "2026-07-01T12:00:00Z", "starts": 10, "firstStart": "2026-01-01T12:00:00Z", "favorites": 2, "lastRequest": "2026-03-04T12:00:00Z", "versionAsked": "1.7.0", "currentVersion": "1.8.0", "calm": true },
+      "expected": false
+    }
+  ]
+}
